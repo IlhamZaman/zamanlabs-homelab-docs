@@ -6,6 +6,9 @@ Source wording and technical details were preserved as closely as possible.
 > [!CAUTION]
 > This is a historical implementation record. Verify versions, addresses, paths, and commands against the live environment before applying changes.
 
+> [!NOTE]
+> The production host has since moved beyond Proxmox VE 9.1. The current firewall documentation records the newer active environment separately. This filename is intentionally preserved because this file records the original 9.1 hardening work.
+
 # Proxmox VE 9.1 Hardening Checklist
 
 ## 1. Network Exposure

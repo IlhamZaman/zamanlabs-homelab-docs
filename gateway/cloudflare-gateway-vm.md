@@ -6,6 +6,9 @@ Source wording and technical details were preserved as closely as possible.
 > [!CAUTION]
 > This is a historical implementation record. Verify versions, addresses, paths, and commands against the live environment before applying changes.
 
+> [!NOTE]
+> Current state as of September 2026: the Ubuntu Gateway still runs the main web-service/admin `cloudflared` connector, but Alma-MGMT also runs a separate dedicated connector for its Cloudflare WARP private-network SSH path. Statements later in this historical guide that Cloudflare Tunnel runs only on the Ubuntu Gateway describe the original deployment, not the current architecture.
+
 # Cloudflare Tunnel Gateway VM Setup Notes
 
 ### Context

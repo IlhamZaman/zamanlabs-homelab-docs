@@ -12,10 +12,10 @@ The individual documents preserve the original implementation notes and troubles
 ```mermaid
 flowchart TD
     Internet((Internet))
-    CF[Cloudflare DNS and Tunnel]
-    Router[Home Router]
+    CF[Cloudflare DNS / Zero Trust]
+    Router[Verizon CR1000A]
     PVE[Proxmox VE Hypervisor]
-    MGMT[AlmaLinux Management VM<br/>Ansible and Terraform]
+    MGMT[AlmaLinux 10 Management VM<br/>Ansible and Terraform]
     GW[Ubuntu Gateway VM<br/>Nginx and cloudflared]
     TN[TrueNAS SCALE VM<br/>HBA Passthrough and RAIDZ3]
     MON[Monitoring LXC<br/>Prometheus and Grafana]
@@ -26,9 +26,12 @@ flowchart TD
     HERMES[Ubuntu VM<br/>Hermes Agent and Honcho]
     APPS[Other Debian VMs<br/>Minecraft and services]
 
-    Internet --> CF --> Router
+    Internet --> CF
+    Internet --> Router
     Router --> GW
     Router --> PVE
+    GW -. outbound application/admin tunnel .-> CF
+    MGMT -. dedicated WARP private-routing tunnel .-> CF
     PVE --> MGMT
     PVE --> GW
     PVE --> TN
@@ -47,14 +50,15 @@ flowchart TD
     MGMT -->|SSH and Ansible| JF
     MGMT -->|SSH and Ansible| IMM
     MGMT -->|SSH and Ansible| HERMES
-    TN -->|NFS and SMB| JF
-    TN -->|NFS| IMM
+    TN -->|SMB media| JF
+    TN -->|NFS storage| IMM
     TN -->|NFS backups| PVE
     MON -->|Metrics| PVE
     MON -->|Metrics| TN
     DASH -->|Availability checks| PVE
-    GW -->|Reverse proxy| IMM
-    GW -->|Reverse proxy| TN
+    GW -->|Nginx reverse proxy| JF
+    GW -->|Nginx reverse proxy| IMM
+    GW -->|Nginx reverse proxy / File Browser| TN
 ```
 
 ## Documentation Index
@@ -62,7 +66,7 @@ flowchart TD
 | Area | Contents |
 |---|---|
 | [Proxmox](proxmox/) | Hypervisor hardening and backups to TrueNAS |
-| [Security](security/) | SSH public-key-only authentication |
+| [Security](security/) | SSH authentication, Internet-service hardening, and post-hardening validation |
 | [Management](management/) | AlmaLinux control VM and Terraform/Ansible VM workflow |
 | [Gateway](gateway/) | Central Ubuntu gateway, Nginx, and Cloudflare Tunnel |
 | [Storage](storage/) | TrueNAS, HBA passthrough, RAIDZ3, and SMB |
@@ -76,7 +80,7 @@ flowchart TD
 
 ## Current Ansible Source of Truth
 
-The old STEP 11 notes are not included. The current automation documentation is based on the live [`IlhamZaman/ansible-homelab-automation`](https://github.com/IlhamZaman/ansible-homelab-automation) repository as reviewed on **August 3, 2026**.
+The old STEP 11 notes are not included. The current automation documentation is based on the live [`IlhamZaman/ansible-homelab-automation`](https://github.com/IlhamZaman/ansible-homelab-automation) repository as reviewed on **September 29, 2026**.
 
 See [automation/ansible](automation/ansible/) for the current inventory groups, playbooks, scripts, safety controls, and configuration model.
 

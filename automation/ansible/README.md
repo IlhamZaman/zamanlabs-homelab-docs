@@ -1,22 +1,19 @@
 # Current Ansible Homelab Automation
 
 **Source of truth:** [`IlhamZaman/ansible-homelab-automation`](https://github.com/IlhamZaman/ansible-homelab-automation)  
-**Reviewed:** August 3, 2026  
+**Reviewed:** September 29, 2026  
 **Supersedes:** Uploaded `STEP 11 Ansible Maintenance Automation(3).txt`
 
 The live repository manages the Proxmox hypervisor, TrueNAS SCALE, the AlmaLinux management VM, Linux VMs, and the monitoring LXC. Its current responsibilities include configuration backups, health and service checks, package updates, reboot reporting, and explicitly confirmed reboots.
 
 ## Control and Access Model
 
-- **Control node:** AlmaLinux 9 Management VM
+- **Control node:** AlmaLinux 10 Management VM
 - **Transport:** SSH
 - **Public SSH exposure:** None
 - **Authentication:** SSH keys
 - **Host verification:** Strict host-key checking with a dedicated Ansible `known_hosts` file
 - **Privilege escalation:** `sudo`, enabled globally without prompting
-- **Concurrency:** 15 forks
-- **SSH multiplexing:** `ControlMaster=auto` with a 120-second persistent control connection
-- **Pipelining:** Enabled
 
 ## Managed Inventory
 
@@ -46,6 +43,7 @@ The exact public inventory template is preserved as [`inventory.example.ini`](in
 | `check-services.yml` | Checks important services across the homelab |
 | `health-check.yml` | Reports general Linux and Proxmox health information |
 | `install-qemu-agent.yml` | Installs and enables QEMU Guest Agent on supported VMs |
+| `install-ohmyzsh.yml` | Installs and manages ZSH, Oh My Zsh, Powerlevel10k, and the configured shell plugins/files on `linux_maintenance_targets` |
 | `reboot-management.yml` | Reboots the management VM only after an explicit confirmation variable |
 | `reboot-proxmox.yml` | Reboots Proxmox only after an explicit confirmation variable |
 | `reboot-report.yml` | Reports uptime and reboot requirements after maintenance |

@@ -6,6 +6,9 @@ Source wording and technical details were preserved as closely as possible.
 > [!CAUTION]
 > This is a historical implementation record. Verify versions, addresses, paths, and commands against the live environment before applying changes.
 
+> [!NOTE]
+> Current state as of September 2026: Alma-MGMT runs AlmaLinux 10. The installation notes below are preserved as the original implementation record.
+
 # AlmaLinux VM on Proxmox for Terraform + Ansible
 
 ### Goal

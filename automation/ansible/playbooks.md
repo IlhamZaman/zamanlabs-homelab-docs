@@ -1,6 +1,6 @@
 # Ansible Playbook Reference
 
-This list reflects the live repository reviewed on August 3, 2026.
+This list reflects the live repository reviewed on September 29, 2026.
 
 ## Health and Baseline
 
@@ -9,6 +9,9 @@ This list reflects the live repository reviewed on August 3, 2026.
 - `truenas-health-check.yml`
 - `check-services.yml`
 - `install-qemu-agent.yml`
+- `install-ohmyzsh.yml`
+
+`install-ohmyzsh.yml` manages ZSH, Oh My Zsh, Powerlevel10k, and the configured shell files/plugins for the hosts in `linux_maintenance_targets`. It performs account and file checks before applying the managed shell configuration.
 
 ## Backups
 
