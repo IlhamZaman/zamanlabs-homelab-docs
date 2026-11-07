@@ -65,7 +65,7 @@ flowchart TD
 
 | Area | Contents |
 |---|---|
-| [Proxmox](proxmox/) | Hypervisor hardening and backups to TrueNAS |
+| [Proxmox](proxmox/) | Hypervisor hardening, backups, and [November 2026 VMID renumbering / resource pools](proxmox/vmid-renumbering-and-resource-pools.md) |
 | [Security](security/) | SSH authentication, Internet-service hardening, and post-hardening validation |
 | [Management](management/) | AlmaLinux control VM and Terraform/Ansible VM workflow |
 | [Gateway](gateway/) | Central Ubuntu gateway, Nginx, and Cloudflare Tunnel |
@@ -77,6 +77,12 @@ flowchart TD
 | [Automation](automation/) | Current Ansible architecture and Terraform references |
 | [AI](ai/) | Hermes Agent, self-hosted Honcho, and Hogwarts operating model |
 | [Repository notes](docs/) | Source mapping and publication checklist |
+
+## November 2026 Proxmox VMID Reorganization
+
+On **November 6, 2026**, all **11 existing Proxmox guests** were renumbered in place so that each VMID/CTID matches the final octet of its IPv4 address. The existing Jellyfin VM is now **VMID 240** and remains the planned **main K3s node**; **241** is reserved as the proposed future worker. The resource-pool grouping uses **`Jellyfin`**, not `Kubernetes`. Guest disks, network identities, TrueNAS mounts, and application data were preserved, with no backup restores.
+
+Read the full [migration record and resource-pool guide](proxmox/vmid-renumbering-and-resource-pools.md) for the before/after inventory, shutdown sequence, QEMU/LXC differences, TrueNAS RAIDZ3 and PCI passthrough safeguards, DNS/Nginx testing, pool organization, and follow-up checks. Older installation guides intentionally retain their historical VMIDs.
 
 ## Current Ansible Source of Truth
 

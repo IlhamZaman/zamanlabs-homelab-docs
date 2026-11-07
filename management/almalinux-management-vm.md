@@ -9,6 +9,9 @@ Source wording and technical details were preserved as closely as possible.
 > [!NOTE]
 > Current state as of September 2026: Alma-MGMT runs AlmaLinux 10. The installation notes below are preserved as the original implementation record.
 
+> [!NOTE]
+> **VMID update:** The original installation steps below refer to Management as VMID `100`. Following the [November 6, 2026 migration](../proxmox/vmid-renumbering-and-resource-pools.md), its current VMID is **`252`** (`192.168.1.252`).
+
 # AlmaLinux VM on Proxmox for Terraform + Ansible
 
 ### Goal

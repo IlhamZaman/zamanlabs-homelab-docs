@@ -29,3 +29,11 @@ Prometheus, Grafana, and exporters run in the monitoring LXC. Uptime Kuma and Ho
 ## Application Plane
 
 Dedicated VMs isolate Jellyfin, Immich, Minecraft, Technitium DNS, and Hermes Agent. Hermes uses a self-hosted Honcho stack on the same VM for persistent agent memory.
+
+## November 2026 VMID Convention and Logical Pools
+
+As of **November 6, 2026**, all eleven existing Proxmox guests use their IPv4 address's **final octet as VMID/CTID**. The physical Proxmox host `pve` remains `192.168.1.242`, outside the guest numbering scheme. The logical pool organization is Infrastructure (`239`, `252`, `254`), Storage (`253`), Applications (`208`), Monitoring (`224`, `226`), Jellyfin (`240`), Minecraft (`207`, `245`), and AI (`246`).
+
+Jellyfin's existing Debian VM `240` is **planned** to become the primary K3s server/control plane, with a **future** second VM `241` as a worker. Kubernetes was **not deployed** as part of the VMID reorganization. In Proxmox's Pool View, the physical `pve` node does not appear in the tree; use Server View for node administration.
+
+For the full before/after mapping, storage safeguards, testing evidence, and pool administration commands, see [Proxmox VMID renumbering and resource pools](../proxmox/vmid-renumbering-and-resource-pools.md).

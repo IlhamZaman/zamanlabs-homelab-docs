@@ -23,3 +23,7 @@ The uploaded files were reorganized as follows. Source wording was preserved whe
 | `STEP 16 - Self-Hosted Honcho Memory for Hermes (Canonical).txt` | [`ai/hermes-agent/self-hosted-honcho-memory.md`](../ai/hermes-agent/self-hosted-honcho-memory.md) | Included and converted to Markdown |
 | `STEP-17-HOGWARTS-SPELLS-ENCHANTMENTS-AND-TERMINOLOGY.txt` | [`ai/hogwarts/spells-enchantments-and-terminology.md`](../ai/hogwarts/spells-enchantments-and-terminology.md) | Included and converted to Markdown |
 | `STEP 18 Proxmox and VM Firewall Configuration.txt` | [`proxmox/proxmox-and-vm-firewall-configuration.md`](../proxmox/proxmox-and-vm-firewall-configuration.md) | Included and converted to Markdown |
+
+## New operational record (November 2026)
+
+The [Proxmox VMID renumbering and resource pool organization record](../proxmox/vmid-renumbering-and-resource-pools.md) was authored from the **November 6, 2026 guided live migration and validation transcript**. It is a new operational change record, **not** one of the historical `STEP` source files listed above.

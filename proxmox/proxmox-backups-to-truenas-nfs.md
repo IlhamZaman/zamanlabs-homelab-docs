@@ -6,6 +6,9 @@ Source wording and technical details were preserved as closely as possible.
 > [!CAUTION]
 > This is a historical implementation record. Verify versions, addresses, paths, and commands against the live environment before applying changes.
 
+> [!NOTE]
+> **VMID update:** Historical examples using TrueNAS VMID `101` predate the [November 2026 renumbering](vmid-renumbering-and-resource-pools.md). TrueNAS is now **VMID `253`** (`192.168.1.253`); older backup archives may still carry original IDs. The `TrueNAS-PVE-BAK` storage identifier was retained.
+
 # STEP 8 - Proxmox Backups on TrueNAS NFS
 
 Goal:

@@ -1,3 +1,6 @@
+> [!NOTE]
+> **Historical VMID:** This September 2026 evidence correctly refers to Minecraft VMID `108` at the time. After the [November 2026 migration](../proxmox/vmid-renumbering-and-resource-pools.md), that guest is **`207`**, now named **Minecraft-Server-1**. The original security findings are unchanged.
+
 # September 2026 Post-Hardening Security Validation
 
 **Status:** No successful compromise confirmed in the evidence reviewed  
