@@ -7,7 +7,7 @@ Source wording and technical details were preserved as closely as possible.
 > This is a historical implementation record. Verify versions, addresses, paths, and commands against the live environment before applying changes.
 
 > [!NOTE]
-> **Current Jellyfin identity:** After the [November 2026 renumbering](../proxmox/vmid-renumbering-and-resource-pools.md), the existing Jellyfin Debian VM is **VMID `240`** at `192.168.1.240`. It is the **planned main K3s node**; no Kubernetes conversion has occurred yet. This installation guide is a historical record.
+> **Historical native installation:** VMID `240` at `192.168.1.240` was the original standalone Jellyfin Debian VM and remains the source/rollback reference for the later migration. The current production architecture is the three-server K3s + Longhorn design documented in [Jellyfin K3s + Longhorn Conversion](Jellyfin-K3s-Longhorn-Conversion.md). This file intentionally preserves the original native setup as a historical record.
 
 # STEP 7 - Jellyfin Debian 13.4 VM Setup
 

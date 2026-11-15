@@ -21,7 +21,9 @@ flowchart TD
     MON[Monitoring LXC<br/>Prometheus and Grafana]
     DASH[Fedora Dashboard VM<br/>Uptime Kuma and Homepage]
     DNS[openSUSE VM<br/>Technitium DNS]
-    JF[Debian VM<br/>Jellyfin]
+    JFMAIN[VM 240<br/>jellyfin-main<br/>K3s + etcd + Jellyfin primary]
+    JFFAIL[VM 243<br/>jellyfin-failover<br/>K3s + etcd + Jellyfin failover]
+    JFCP[VM 244<br/>jellyfin-k3s-control-plane<br/>K3s + etcd quorum only]
     IMM[Debian VM<br/>Immich]
     HERMES[Ubuntu VM<br/>Hermes Agent and Honcho]
     APPS[Other Debian VMs<br/>Minecraft and services]
@@ -38,7 +40,9 @@ flowchart TD
     PVE --> MON
     PVE --> DASH
     PVE --> DNS
-    PVE --> JF
+    PVE --> JFMAIN
+    PVE --> JFFAIL
+    PVE --> JFCP
     PVE --> IMM
     PVE --> HERMES
     PVE --> APPS
@@ -47,16 +51,20 @@ flowchart TD
     MGMT -->|SSH and Ansible| MON
     MGMT -->|SSH and Ansible| DASH
     MGMT -->|SSH and Ansible| DNS
-    MGMT -->|SSH and Ansible| JF
+    MGMT -->|SSH and Ansible| JFMAIN
+    MGMT -->|SSH and Ansible| JFFAIL
+    MGMT -->|SSH and Ansible| JFCP
     MGMT -->|SSH and Ansible| IMM
     MGMT -->|SSH and Ansible| HERMES
-    TN -->|SMB media| JF
+    TN -->|SMB media| JFMAIN
+    TN -->|SMB media| JFFAIL
     TN -->|NFS storage| IMM
     TN -->|NFS backups| PVE
     MON -->|Metrics| PVE
     MON -->|Metrics| TN
     DASH -->|Availability checks| PVE
-    GW -->|Nginx reverse proxy| JF
+    GW -->|Nginx primary/backup| JFMAIN
+    GW -->|Nginx primary/backup| JFFAIL
     GW -->|Nginx reverse proxy| IMM
     GW -->|Nginx reverse proxy / File Browser| TN
 ```
@@ -80,7 +88,9 @@ flowchart TD
 
 ## November 2026 Proxmox VMID Reorganization
 
-On **November 6, 2026**, all **11 existing Proxmox guests** were renumbered in place so that each VMID/CTID matches the final octet of its IPv4 address. The existing Jellyfin VM is now **VMID 240** and remains the planned **main K3s node**; **241** is reserved as the proposed future worker. The resource-pool grouping uses **`Jellyfin`**, not `Kubernetes`. Guest disks, network identities, TrueNAS mounts, and application data were preserved, with no backup restores.
+On **November 6, 2026**, the **11 guests that existed at the time** were renumbered in place so each VMID/CTID matched the final octet of its IPv4 address. That historical migration preserved guest disks, network identities, TrueNAS mounts, and application data with no backup restores.
+
+The Jellyfin platform was subsequently converted on **November 8–9, 2026** into a three-server K3s embedded-etcd cluster: **VMID 240 / `192.168.1.240` (`jellyfin-main`)** is the preferred Jellyfin node, **VMID 243 / `192.168.1.243` (`jellyfin-failover`)** is the Jellyfin failover node, and **VMID 244 / `192.168.1.244` (`jellyfin-k3s-control-plane`)** is a tainted control-plane/quorum-only node. Longhorn keeps two Jellyfin-state replicas on `.240` and `.243`; Nginx at `.254` uses `.240:8096` as primary and `.243:8096` as backup. See the [Jellyfin K3s + Longhorn conversion runbook](media/Jellyfin-K3s-Longhorn-Conversion.md).
 
 Read the full [migration record and resource-pool guide](proxmox/vmid-renumbering-and-resource-pools.md) for the before/after inventory, shutdown sequence, QEMU/LXC differences, TrueNAS RAIDZ3 and PCI passthrough safeguards, DNS/Nginx testing, pool organization, and follow-up checks. Older installation guides intentionally retain their historical VMIDs.
 

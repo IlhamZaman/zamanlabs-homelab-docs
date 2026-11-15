@@ -28,12 +28,12 @@ Prometheus, Grafana, and exporters run in the monitoring LXC. Uptime Kuma and Ho
 
 ## Application Plane
 
-Dedicated VMs isolate Jellyfin, Immich, Minecraft, Technitium DNS, and Hermes Agent. Hermes uses a self-hosted Honcho stack on the same VM for persistent agent memory.
+Dedicated VMs isolate Immich, Minecraft, Technitium DNS, and Hermes Agent. Jellyfin now runs as a single active Kubernetes workload across a three-server K3s embedded-etcd cluster: `jellyfin-main` (`192.168.1.240`) is preferred, `jellyfin-failover` (`192.168.1.243`) is the failover node, and `jellyfin-k3s-control-plane` (`192.168.1.244`) is a tainted control-plane/quorum-only server. Longhorn maintains two Jellyfin-state replicas on `.240` and `.243`; `.244` does not host Jellyfin or Longhorn storage. Hermes uses a self-hosted Honcho stack on the same VM for persistent agent memory.
 
 ## November 2026 VMID Convention and Logical Pools
 
-As of **November 6, 2026**, all eleven existing Proxmox guests use their IPv4 address's **final octet as VMID/CTID**. The physical Proxmox host `pve` remains `192.168.1.242`, outside the guest numbering scheme. The logical pool organization is Infrastructure (`239`, `252`, `254`), Storage (`253`), Applications (`208`), Monitoring (`224`, `226`), Jellyfin (`240`), Minecraft (`207`, `245`), and AI (`246`).
+On **November 6, 2026**, the eleven guests that existed at the time were renumbered so their VMID/CTID matched the final octet of their IPv4 address. The physical Proxmox host `pve` remains `192.168.1.242`, outside the guest numbering scheme. The later Jellyfin HA build added VMIDs `243` and `244`; the Jellyfin pool now contains `240`, `243`, and `244`.
 
-Jellyfin's existing Debian VM `240` is **planned** to become the primary K3s server/control plane, with a **future** second VM `241` as a worker. Kubernetes was **not deployed** as part of the VMID reorganization. In Proxmox's Pool View, the physical `pve` node does not appear in the tree; use Server View for node administration.
+As of **November 9, 2026**, the Jellyfin cluster is live: `.240`, `.243`, and `.244` are all K3s `control-plane,etcd` servers. Only `.240` and `.243` are labeled Jellyfin-capable and hold Longhorn storage replicas; `.244` is tainted `dedicated=control-plane:NoSchedule`. Controlled Jellyfin moves between `.240` and `.243` were validated at roughly 27 seconds, and automatic hard-failure recovery was validated in both directions. See [Jellyfin K3s + Longhorn Conversion](../media/Jellyfin-K3s-Longhorn-Conversion.md). In Proxmox's Pool View, the physical `pve` node does not appear in the tree; use Server View for node administration.
 
 For the full before/after mapping, storage safeguards, testing evidence, and pool administration commands, see [Proxmox VMID renumbering and resource pools](../proxmox/vmid-renumbering-and-resource-pools.md).
