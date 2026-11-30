@@ -29,3 +29,5 @@ The uploaded files were reorganized as follows. Source wording was preserved whe
 The [Proxmox VMID renumbering and resource pool organization record](../proxmox/vmid-renumbering-and-resource-pools.md) was authored from the **November 6, 2026 guided live migration and validation transcript**. It is a new operational change record, **not** one of the historical `STEP` source files listed above.
 
 The [Jellyfin K3s + Longhorn Conversion](../media/Jellyfin-K3s-Longhorn-Conversion.md) runbook was authored from the **November 8–9, 2026 live migration, failure testing, rebuild, and validation session**. It documents only the final working three-server K3s/embedded-etcd architecture and the corrected deployment/recovery procedures; abandoned two-node and failed intermediate paths are intentionally omitted.
+
+The [Gitea on Rocky Linux with Docker and Cloudflare Tunnel deployment record](../applications/gitea/gitea-rocky-linux-docker-cloudflare-tunnel.md) was authored from the **November 30, 2026 revised deployment guide and completion confirmation**. It documents the completed configuration and validation steps only. Account identifiers and secrets are omitted.

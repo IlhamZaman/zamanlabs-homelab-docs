@@ -25,6 +25,7 @@ flowchart TD
     JFFAIL[VM 243<br/>jellyfin-failover<br/>K3s + etcd + Jellyfin failover]
     JFCP[VM 244<br/>jellyfin-k3s-control-plane<br/>K3s + etcd quorum only]
     IMM[Debian VM<br/>Immich]
+    GITEA[VM 229<br/>rocky-gitea<br/>Docker + Gitea]
     HERMES[Ubuntu VM<br/>Hermes Agent and Honcho]
     APPS[Other Debian VMs<br/>Minecraft and services]
 
@@ -44,6 +45,7 @@ flowchart TD
     PVE --> JFFAIL
     PVE --> JFCP
     PVE --> IMM
+    PVE --> GITEA
     PVE --> HERMES
     PVE --> APPS
     MGMT -->|SSH and Ansible| PVE
@@ -66,6 +68,8 @@ flowchart TD
     GW -->|Nginx primary/backup| JFMAIN
     GW -->|Nginx primary/backup| JFFAIL
     GW -->|Nginx reverse proxy| IMM
+    GW -->|Cloudflare Tunnel origin HTTP 3000| GITEA
+    DASH -->|HTTP health check| GITEA
     GW -->|Nginx reverse proxy / File Browser| TN
 ```
 
@@ -81,7 +85,7 @@ flowchart TD
 | [DNS](dns/) | Technitium DNS on openSUSE Leap |
 | [Media](media/) | Jellyfin deployment and TrueNAS media access |
 | [Monitoring](monitoring/) | Uptime Kuma, Homepage, Prometheus, Grafana, and exporters |
-| [Applications](applications/) | Immich and File Browser remote-access deployments |
+| [Applications](applications/) | Immich, File Browser, and [Gitea on Rocky Linux](applications/gitea/) |
 | [Automation](automation/) | Current Ansible architecture and Terraform references |
 | [AI](ai/) | Hermes Agent, self-hosted Honcho, and Hogwarts operating model |
 | [Repository notes](docs/) | Source mapping and publication checklist |
@@ -93,6 +97,10 @@ On **November 6, 2026**, the **11 guests that existed at the time** were renumbe
 The Jellyfin platform was subsequently converted on **November 8–9, 2026** into a three-server K3s embedded-etcd cluster: **VMID 240 / `192.168.1.240` (`jellyfin-main`)** is the preferred Jellyfin node, **VMID 243 / `192.168.1.243` (`jellyfin-failover`)** is the Jellyfin failover node, and **VMID 244 / `192.168.1.244` (`jellyfin-k3s-control-plane`)** is a tainted control-plane/quorum-only node. Longhorn keeps two Jellyfin-state replicas on `.240` and `.243`; Nginx at `.254` uses `.240:8096` as primary and `.243:8096` as backup. See the [Jellyfin K3s + Longhorn conversion runbook](media/Jellyfin-K3s-Longhorn-Conversion.md).
 
 Read the full [migration record and resource-pool guide](proxmox/vmid-renumbering-and-resource-pools.md) for the before/after inventory, shutdown sequence, QEMU/LXC differences, TrueNAS RAIDZ3 and PCI passthrough safeguards, DNS/Nginx testing, pool organization, and follow-up checks. Older installation guides intentionally retain their historical VMIDs.
+
+## November 2026 Gitea Deployment
+
+On **November 30, 2026**, I deployed Gitea on **VMID 229 / `192.168.1.229` (`rocky-gitea`)** using Rocky Linux 9.9, Docker Compose, and SQLite. Gitea is reachable directly over the LAN on port `3000` and remotely through my existing dashboard-managed Ubuntu Gateway Cloudflare Tunnel at `https://git.zaman-labs.dev`. The [deployment record](applications/gitea/gitea-rocky-linux-docker-cloudflare-tunnel.md) covers the implementation, cache bypass, authentication, Git validation, backups, and monitoring.
 
 ## Current Ansible Source of Truth
 

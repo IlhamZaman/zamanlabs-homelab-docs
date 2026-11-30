@@ -20,6 +20,8 @@ The Ubuntu Gateway centralizes Nginx and the main Cloudflare Tunnel connector. P
 
 The Cloudflare Tunnel remains the access path for intended internal or administrative web services such as Proxmox, the TrueNAS GUI, Uptime Kuma, Homepage, Grafana, and Prometheus.
 
+I also publish Gitea (`git.zaman-labs.dev`) through the existing dashboard-managed Ubuntu Gateway tunnel. The connector forwards HTTP traffic directly to `192.168.1.229:3000`; LAN clients can reach that origin independently. See [Gitea deployment](../applications/gitea/gitea-rocky-linux-docker-cloudflare-tunnel.md).
+
 Alma-MGMT remote SSH uses its own Cloudflare Zero Trust/WARP private-network path and still requires normal OpenSSH public-key authentication at the VM.
 
 ## Monitoring Plane
@@ -28,7 +30,7 @@ Prometheus, Grafana, and exporters run in the monitoring LXC. Uptime Kuma and Ho
 
 ## Application Plane
 
-Dedicated VMs isolate Immich, Minecraft, Technitium DNS, and Hermes Agent. Jellyfin now runs as a single active Kubernetes workload across a three-server K3s embedded-etcd cluster: `jellyfin-main` (`192.168.1.240`) is preferred, `jellyfin-failover` (`192.168.1.243`) is the failover node, and `jellyfin-k3s-control-plane` (`192.168.1.244`) is a tainted control-plane/quorum-only server. Longhorn maintains two Jellyfin-state replicas on `.240` and `.243`; `.244` does not host Jellyfin or Longhorn storage. Hermes uses a self-hosted Honcho stack on the same VM for persistent agent memory.
+Dedicated VMs isolate Immich, Minecraft, Technitium DNS, Hermes Agent, and Gitea. I deployed Gitea on Rocky Linux 9.9 (`rocky-gitea`, VMID 229) on November 30, 2026, using Docker Compose, SQLite, and persistent data under `/opt/gitea`. Jellyfin now runs as a single active Kubernetes workload across a three-server K3s embedded-etcd cluster: `jellyfin-main` (`192.168.1.240`) is preferred, `jellyfin-failover` (`192.168.1.243`) is the failover node, and `jellyfin-k3s-control-plane` (`192.168.1.244`) is a tainted control-plane/quorum-only server. Longhorn maintains two Jellyfin-state replicas on `.240` and `.243`; `.244` does not host Jellyfin or Longhorn storage. Hermes uses a self-hosted Honcho stack on the same VM for persistent agent memory.
 
 ## November 2026 VMID Convention and Logical Pools
 
