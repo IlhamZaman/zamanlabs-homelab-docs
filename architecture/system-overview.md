@@ -28,6 +28,8 @@ Alma-MGMT remote SSH uses its own Cloudflare Zero Trust/WARP private-network pat
 
 Prometheus, Grafana, and exporters run in the monitoring LXC. Uptime Kuma and Homepage share a Fedora VM and provide availability checks and a visual service portal. The Debian monitoring host uses the `prometheus-node-exporter.service` package service name where applicable.
 
+I collect host metrics from `rocky-gitea` (`192.168.1.229:9100`) and authenticated application metrics from its native `/metrics` endpoint (`192.168.1.229:3000`) using Prometheus on Monitoring LXC 224. I visualize both in my dedicated [Gitea Grafana dashboard](../monitoring/dashboards/gitea-rocky-grafana.json), alongside my Uptime Kuma availability checks and Homepage service entry.
+
 ## Application Plane
 
 Dedicated VMs isolate Immich, Minecraft, Technitium DNS, Hermes Agent, and Gitea. I deployed Gitea on Rocky Linux 9.9 (`rocky-gitea`, VMID 229) on November 30, 2026, using Docker Compose, SQLite, and persistent data under `/opt/gitea`. Jellyfin now runs as a single active Kubernetes workload across a three-server K3s embedded-etcd cluster: `jellyfin-main` (`192.168.1.240`) is preferred, `jellyfin-failover` (`192.168.1.243`) is the failover node, and `jellyfin-k3s-control-plane` (`192.168.1.244`) is a tainted control-plane/quorum-only server. Longhorn maintains two Jellyfin-state replicas on `.240` and `.243`; `.244` does not host Jellyfin or Longhorn storage. Hermes uses a self-hosted Honcho stack on the same VM for persistent agent memory.

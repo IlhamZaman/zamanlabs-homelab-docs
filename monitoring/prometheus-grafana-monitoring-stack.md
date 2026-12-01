@@ -915,6 +915,20 @@ Example:
         siteMonitor: http://192.168.1.250:3000
 
 ---
+## PART 15: Integrate Gitea on Rocky Linux (November 30, 2026)
+
+I integrated `rocky-gitea` (VMID `229`, `192.168.1.229`) into my existing Debian Monitoring LXC (`224`, `192.168.1.224`). My Gitea deployment uses Docker Compose and exports its own authenticated application metrics. I installed Node Exporter for the VM's operating system metrics.
+
+| Prometheus job | Target | Instance label |
+|---|---|---|
+| `linux-nodes` | `192.168.1.229:9100` | `rocky-gitea` |
+| `gitea` | `192.168.1.229:3000/metrics` | `rocky-gitea` |
+
+I stored the application metrics token in `/etc/prometheus/gitea.token` with restricted permissions, added the two targets to my existing configuration, validated Prometheus, and verified their availability. I imported my [Gitea | Zaman Labs dashboard JSON](dashboards/gitea-rocky-grafana.json) into Grafana using my existing Prometheus data source. I retained the existing Node Exporter Full dashboard for host monitoring.
+
+I recorded the complete commands, authentication configuration, and Grafana import procedure in [sections 16–19 of my Gitea deployment guide](../applications/gitea/gitea-rocky-linux-docker-cloudflare-tunnel.md#16-install-node-exporter-on-rocky-linux).
+
+---
 ## FINAL NOTES
 
 Important ports:

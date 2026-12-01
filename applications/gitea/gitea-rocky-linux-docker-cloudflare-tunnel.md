@@ -2,6 +2,8 @@
 
 **Deployment date:** November 30, 2026
 
+**Monitoring integration:** November 30, 2026
+
 > [!IMPORTANT]
 > This is my completed deployment record. I pinned the Gitea version used during installation. Review versions, paths, addresses, and commands against the live environment before reproducing the deployment. Account credentials, access tokens, recovery codes, and tunnel secrets are not included.
 
@@ -27,6 +29,10 @@ I deployed Gitea as a dedicated self-hosted Git service in Hogwarts, my Zaman La
 | Tunnel management | Cloudflare dashboard |
 | Authentication | Native Gitea authentication |
 | Repository visibility | Private by default |
+| Host metrics | Node Exporter on `9100/TCP` |
+| Application metrics | Authenticated `/metrics` on `3000/TCP` |
+| Monitoring collector | Debian LXC 224 (`192.168.1.224`) |
+| Grafana dashboard | `Gitea \| Zaman Labs` |
 
 ```mermaid
 flowchart TD
@@ -35,6 +41,8 @@ flowchart TD
     GW -->|HTTP 3000| Gitea[Gitea Docker container on VM 229]
     LAN[LAN browser or Git client] -->|HTTP 3000| Gitea
     Gitea --> Data[Persistent data and SQLite]
+    MON[Prometheus / Grafana LXC 224] -->|Authenticated metrics 3000| Gitea
+    MON -->|Host metrics 9100| NE[Node Exporter on VM 229]
 ```
 
 The Cloudflare connector routes requests directly to Gitea's published HTTP port on the LAN. External HTTPS is handled by Cloudflare. LAN clients can connect to the VM directly without depending on Cloudflare or Internet connectivity. Gitea does not require a new router port forward.
@@ -391,7 +399,150 @@ I added Gitea under the infrastructure category in my existing Homepage `service
 
 The dashboard links to the external HTTPS URL and checks the local application endpoint directly.
 
-## 16. Final deployment state
+## 16. Install Node Exporter on Rocky Linux
+
+I extended my existing Prometheus and Grafana monitoring stack to collect both operating system and Gitea application metrics. I reused my Debian Monitoring LXC (`224`, `192.168.1.224`) rather than deploying another monitoring server.
+
+On `rocky-gitea`, I enabled EPEL, installed Node Exporter, and enabled its systemd service:
+
+```bash
+sudo dnf install epel-release -y
+sudo dnf install node-exporter -y
+sudo systemctl enable --now prometheus-node-exporter
+sudo systemctl status prometheus-node-exporter
+curl -fsS http://localhost:9100/metrics | head -n 20
+```
+
+I checked the active firewalld zone and restricted the new Node Exporter access rule to my Monitoring LXC. My configuration example uses the `public` zone; I use the active zone reported by firewalld when applying this rule.
+
+```bash
+sudo firewall-cmd --get-active-zones
+sudo firewall-cmd --permanent --zone=public \
+  --add-rich-rule='rule family="ipv4" source address="192.168.1.224/32" port port="9100" protocol="tcp" accept'
+sudo firewall-cmd --reload
+```
+
+## 17. Enable authenticated Gitea application metrics
+
+I enabled Gitea's built-in Prometheus endpoint directly in its persistent application configuration. I generated a dedicated metrics token, separate from my Git personal access token, and kept it out of this repository.
+
+```bash
+openssl rand -hex 32
+cd /opt/gitea
+sudo cp -a data/gitea/conf/app.ini data/gitea/conf/app.ini.bak
+sudo vim /opt/gitea/data/gitea/conf/app.ini
+```
+
+I configured the `[metrics]` section as follows. `YOUR_GENERATED_TOKEN` represents my private metrics token.
+
+```ini
+[metrics]
+ENABLED = true
+TOKEN = YOUR_GENERATED_TOKEN
+ENABLED_ISSUE_BY_LABEL = true
+ENABLED_ISSUE_BY_REPOSITORY = true
+```
+
+I restarted Gitea through Docker Compose and checked the container and metrics endpoint:
+
+```bash
+cd /opt/gitea
+sudo docker compose restart gitea
+sudo docker compose ps
+curl -I http://192.168.1.229:3000/metrics
+```
+
+I configured token authentication so that metrics are not accessible anonymously. My monitoring traffic uses the direct LAN endpoint rather than the public Cloudflare hostname. The LAN scrape uses HTTP, so its bearer token is not encrypted in transit.
+
+## 18. Add Gitea to Prometheus
+
+On my Monitoring LXC, I checked connectivity to Node Exporter and created a restricted file containing the same metrics token from Gitea's `app.ini`:
+
+```bash
+curl -fsS http://192.168.1.229:9100/metrics | head -n 20
+sudo install -o root -g prometheus -m 0640 \
+  /dev/null /etc/prometheus/gitea.token
+sudo vim /etc/prometheus/gitea.token
+```
+
+I stored only the token in that file. I then backed up the existing Prometheus configuration and edited it:
+
+```bash
+sudo cp -a /etc/prometheus/prometheus.yml /etc/prometheus/prometheus.yml.bak
+sudo vim /etc/prometheus/prometheus.yml
+```
+
+Under `static_configs` in my existing `linux-nodes` scrape job, I added the Rocky Linux host:
+
+```yaml
+      - targets: ['192.168.1.229:9100']
+        labels:
+          instance: 'rocky-gitea'
+```
+
+Under `scrape_configs`, I added a separate application scrape job while preserving my existing jobs:
+
+```yaml
+  - job_name: 'gitea'
+    scrape_interval: 30s
+    metrics_path: /metrics
+    scheme: http
+    bearer_token_file: /etc/prometheus/gitea.token
+    static_configs:
+      - targets: ['192.168.1.229:3000']
+        labels:
+          instance: 'rocky-gitea'
+```
+
+I validated the configuration and restarted Prometheus:
+
+```bash
+sudo promtool check config /etc/prometheus/prometheus.yml
+sudo systemctl restart prometheus
+sudo systemctl status prometheus
+```
+
+I checked `http://192.168.1.224:9090/targets` and confirmed both scrape targets were up. I used the shared instance label to identify both jobs in Prometheus:
+
+```promql
+up{instance="rocky-gitea"}
+```
+
+Both targets returned `1` when healthy.
+
+## 19. Integrate Grafana
+
+I reused my existing Prometheus data source and the Node Exporter Full dashboard (`1860`) for host-level monitoring. I selected `rocky-gitea` as the instance to access system metrics.
+
+For Gitea, I imported my dedicated **Gitea | Zaman Labs** dashboard, which uses native application metrics and Node Exporter metrics from my Docker Compose VM. I included the exact working [Grafana dashboard JSON](../../monitoring/dashboards/gitea-rocky-grafana.json) in this repository.
+
+In Grafana, I opened **Dashboards > New > Import**, uploaded `gitea-rocky-grafana.json`, selected my existing `prometheus` data source, and imported the dashboard.
+
+The dashboard contains 24 metric panels across three sections:
+
+| Section | Metrics |
+|---|---|
+| Gitea overview | Scrape status, repositories, users, organizations, teams, stars, issues, releases, watches, milestones, and comments |
+| Repository activity | Repository and open-issue trends, issues by repository, and issues by label |
+| Rocky Linux VM | Host scrape status, uptime, CPU and RAM utilization, root filesystem utilization, and received network traffic |
+
+I verified that the imported dashboard was working with my existing metrics. I use the following PromQL queries in Grafana Explore to inspect application availability and discover available metrics:
+
+```promql
+up{job="gitea"}
+```
+
+```promql
+gitea_repositories{job="gitea"}
+```
+
+```promql
+count by (__name__) ({job="gitea"})
+```
+
+My Gitea deployment now has availability checks through Uptime Kuma, a Homepage entry, host and application metrics in Prometheus, and a dedicated Grafana dashboard. I retained the existing Cloudflare Tunnel and DNS configuration.
+
+## 20. Final deployment state
 
 | Component | Result |
 |---|---|
@@ -406,9 +557,12 @@ The dashboard links to the external HTTPS URL and checks the local application e
 | Repository access | Private repositories and scoped personal access token |
 | Remote Git operations | Clone, push, and pull tested |
 | Application backup | Created and archive verified |
-| Monitoring | Local and remote Uptime Kuma monitors |
-| Dashboard | Homepage entry configured |
+| Availability monitoring | Local and remote Uptime Kuma monitors |
+| Homepage | Service entry configured |
+| Node Exporter | Rocky Linux host metrics on port `9100` |
+| Prometheus | Host and authenticated application scrape jobs operational |
+| Grafana | Dedicated 24-panel Gitea dashboard operational |
 
 I now have a dedicated Git hosting service in Hogwarts with persistent storage, direct LAN access, remote HTTPS access, and integration with my existing monitoring stack.
 
-Related documentation: [Gateway](../../gateway/cloudflare-gateway-vm.md), [Uptime Kuma](../../monitoring/uptime-kuma.md), [Homepage](../../monitoring/homepage-dashboard.md), and [Proxmox backups](../../proxmox/proxmox-backups-to-truenas-nfs.md).
+Related documentation: [Gateway](../../gateway/cloudflare-gateway-vm.md), [Uptime Kuma](../../monitoring/uptime-kuma.md), [Homepage](../../monitoring/homepage-dashboard.md), [Prometheus and Grafana](../../monitoring/prometheus-grafana-monitoring-stack.md), and [Proxmox backups](../../proxmox/proxmox-backups-to-truenas-nfs.md).

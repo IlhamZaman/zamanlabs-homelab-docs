@@ -64,6 +64,7 @@ flowchart TD
     TN -->|NFS backups| PVE
     MON -->|Metrics| PVE
     MON -->|Metrics| TN
+    MON -->|Host and authenticated application metrics| GITEA
     DASH -->|Availability checks| PVE
     GW -->|Nginx primary/backup| JFMAIN
     GW -->|Nginx primary/backup| JFFAIL
@@ -100,7 +101,7 @@ Read the full [migration record and resource-pool guide](proxmox/vmid-renumberin
 
 ## November 2026 Gitea Deployment
 
-On **November 30, 2026**, I deployed Gitea on **VMID 229 / `192.168.1.229` (`rocky-gitea`)** using Rocky Linux 9.9, Docker Compose, and SQLite. Gitea is reachable directly over the LAN on port `3000` and remotely through my existing dashboard-managed Ubuntu Gateway Cloudflare Tunnel at `https://git.zaman-labs.dev`. The [deployment record](applications/gitea/gitea-rocky-linux-docker-cloudflare-tunnel.md) covers the implementation, cache bypass, authentication, Git validation, backups, and monitoring.
+On **November 30, 2026**, I deployed Gitea on **VMID 229 / `192.168.1.229` (`rocky-gitea`)** using Rocky Linux 9.9, Docker Compose, and SQLite. Gitea is reachable directly over the LAN on port `3000` and remotely through my existing dashboard-managed Ubuntu Gateway Cloudflare Tunnel at `https://git.zaman-labs.dev`. The [deployment record](applications/gitea/gitea-rocky-linux-docker-cloudflare-tunnel.md) covers the implementation, cache bypass, authentication, Git validation, backups, and monitoring. I also integrated Node Exporter and Gitea's authenticated native metrics into my existing Prometheus instance on Monitoring LXC 224, and imported my dedicated [Gitea Grafana dashboard](monitoring/dashboards/gitea-rocky-grafana.json).
 
 ## Current Ansible Source of Truth
 
