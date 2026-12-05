@@ -4,7 +4,7 @@
 
 **Status:** Implemented and validated
 
-**Security remediation:** HSH-P2-001 (Hogwarts Security Hardening Audit: Phase II)
+**Security remediation:** HSH-P2-001 (Zaman Labs Security Hardening Audit: Phase II)
 
 I migrated my native Homepage installation from v1.13.2 to v2.9.1 using Docker Compose. I preserved my existing YAML configuration, dashboard appearance, bookmarks, widgets, and custom assets while keeping Uptime Kuma running on the same VM. I secured external access through my existing Cloudflare Access application and replaced the full-administrator TrueNAS credential with a dedicated, expiring read-only API key.
 

@@ -228,7 +228,7 @@ Create:
 
 ```text
 Name: LAN
-Comment: Hogwarts local IPv4 network
+Comment: Zaman Labs local IPv4 network
 ```
 
 Add this entry:
@@ -256,7 +256,7 @@ Direction: in
 Action:    ACCEPT
 Enable:    checked
 Source:    +LAN
-Comment:   Allow all Hogwarts LAN traffic
+Comment:   Allow all Zaman Labs LAN traffic
 ```
 
 Leave these blank:
@@ -328,7 +328,7 @@ For each VM and LXC:
    Action:    ACCEPT
    Enable:    checked
    Source:    +LAN
-   Comment:   Allow all Hogwarts LAN traffic
+   Comment:   Allow all Zaman Labs LAN traffic
    ```
 
 5. Leave every other match field blank.

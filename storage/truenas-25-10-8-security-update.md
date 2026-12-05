@@ -1,7 +1,7 @@
 # TrueNAS 25.10.8 Security Update
 
 **Date:** December 5, 2026  
-**Security remediation:** HSH-P2-002 (Hogwarts Security Hardening Audit: Phase II)  
+**Security remediation:** HSH-P2-002 (Zaman Labs Security Hardening Audit: Phase II)  
 **Status:** Remediated
 
 ## 1. Objective and environment

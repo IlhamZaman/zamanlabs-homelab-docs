@@ -9,7 +9,7 @@
 
 ## 1. Goal and deployment architecture
 
-I deployed Gitea as a dedicated self-hosted Git service in Hogwarts, my Zaman Labs homelab. I wanted private repository hosting, direct access from my local network, and remote HTTPS access through my existing Ubuntu Gateway Cloudflare Tunnel. I used Docker Compose and SQLite to keep the deployment lightweight and easy to maintain.
+I deployed Gitea as a dedicated self-hosted Git service in my Zaman Labs homelab. I wanted private repository hosting, direct access from my local network, and remote HTTPS access through my existing Ubuntu Gateway Cloudflare Tunnel. I used Docker Compose and SQLite to keep the deployment lightweight and easy to maintain.
 
 | Component | Configuration |
 |---|---|
@@ -341,7 +341,7 @@ On my laptop, I cloned the repository over HTTPS, authenticated with the persona
 git clone https://git.zaman-labs.dev/ACCOUNT_NAME/test-repo.git
 cd test-repo
 
-echo "Hogwarts Gitea deployment successful." > test.txt
+echo "Zaman Labs Gitea deployment successful." > test.txt
 git add test.txt
 git commit -m "Verify remote Gitea deployment"
 git push origin main
@@ -563,6 +563,6 @@ My Gitea deployment now has availability checks through Uptime Kuma, a Homepage 
 | Prometheus | Host and authenticated application scrape jobs operational |
 | Grafana | Dedicated 24-panel Gitea dashboard operational |
 
-I now have a dedicated Git hosting service in Hogwarts with persistent storage, direct LAN access, remote HTTPS access, and integration with my existing monitoring stack.
+I now have a dedicated Git hosting service in Zaman Labs with persistent storage, direct LAN access, remote HTTPS access, and integration with my existing monitoring stack.
 
 Related documentation: [Gateway](../../gateway/cloudflare-gateway-vm.md), [Uptime Kuma](../../monitoring/uptime-kuma.md), [Homepage](../../monitoring/homepage-dashboard.md), [Prometheus and Grafana](../../monitoring/prometheus-grafana-monitoring-stack.md), and [Proxmox backups](../../proxmox/proxmox-backups-to-truenas-nfs.md).
