@@ -14,6 +14,8 @@ Remote management does not require public SSH. Alma-MGMT also runs a dedicated C
 
 TrueNAS owns the physical data drives through HBA passthrough and provides SMB and NFS storage. Proxmox stores backups on a TrueNAS NFS dataset. Jellyfin uses TrueNAS-backed media storage, while Immich uses an NFS-backed application/media path.
 
+On December 5, 2026, I upgraded TrueNAS VM 253 (`192.168.1.253`) from `25.10.7` to `25.10.8` and confirmed normal operation afterward, completing HSH-P2-002. See my [TrueNAS security update record](../storage/truenas-25-10-8-security-update.md).
+
 ## Access Plane
 
 The Ubuntu Gateway centralizes Nginx and the main Cloudflare Tunnel connector. Public application traffic for Jellyfin, Immich, and File Browser reaches Nginx directly through the normal public HTTPS path; those services use Cloudflare DNS but are not carried through the application tunnel.

@@ -107,6 +107,10 @@ On **November 30, 2026**, I deployed Gitea on **VMID 229 / `192.168.1.229` (`roc
 
 On **December 5, 2026**, I migrated my native Homepage installation on **VMID 226 / `192.168.1.226`** to Docker Compose (`v2.9.1`) under `/opt/homepage-docker/app`. I preserved the original configuration and custom assets, enforced Cloudflare Access for the public hostname, and replaced its full-administrator TrueNAS API key with a dedicated, expiring read-only credential. Uptime Kuma remained unchanged. This completed finding HSH-P2-001 from my Hogwarts Security Hardening Audit: Phase II. See my [Homepage migration and hardening record](monitoring/homepage-dashboard.md).
 
+## December 2026 TrueNAS Security Update
+
+On **December 5, 2026**, I upgraded TrueNAS on **VMID 253 / `192.168.1.253`** from `25.10.7` to `25.10.8` and confirmed that my infrastructure was working properly afterward. This completed HSH-P2-002 of my Hogwarts Security Hardening Audit: Phase II, bringing my remediation progress to **2 of 18 findings**. See my [TrueNAS security update record](storage/truenas-25-10-8-security-update.md).
+
 ## Current Ansible Source of Truth
 
 The old STEP 11 notes are not included. The current automation documentation is based on the live [`IlhamZaman/ansible-homelab-automation`](https://github.com/IlhamZaman/ansible-homelab-automation) repository as reviewed on **September 29, 2026**.

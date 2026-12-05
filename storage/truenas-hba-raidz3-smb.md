@@ -8,6 +8,8 @@ Source wording and technical details were preserved as closely as possible.
 
 # TrueNAS Setup Documentation
 
+For my subsequent December 5, 2026 upgrade to TrueNAS `25.10.8`, see my [security update record](truenas-25-10-8-security-update.md). The original hardware and storage implementation history is retained below.
+
 ### Environment
 
 Host:
