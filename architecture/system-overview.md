@@ -26,7 +26,7 @@ Alma-MGMT remote SSH uses its own Cloudflare Zero Trust/WARP private-network pat
 
 ## Monitoring Plane
 
-Prometheus, Grafana, and exporters run in the monitoring LXC. Uptime Kuma and Homepage share a Fedora VM and provide availability checks and a visual service portal. The Debian monitoring host uses the `prometheus-node-exporter.service` package service name where applicable.
+Prometheus, Grafana, and exporters run in the monitoring LXC. I run native Uptime Kuma and Docker Compose-based Homepage on Fedora Dashboard VM 226 (`192.168.1.226`), providing availability checks and a visual service portal. On December 5, 2026, I migrated Homepage to v2.9.1 under `/opt/homepage-docker/app`, preserved the existing dashboard configuration, secured external access with Cloudflare Access, and replaced its TrueNAS administrator key with an expiring read-only credential. See my [Homepage migration record](../monitoring/homepage-dashboard.md). The Debian monitoring host uses the `prometheus-node-exporter.service` package service name where applicable.
 
 I collect host metrics from `rocky-gitea` (`192.168.1.229:9100`) and authenticated application metrics from its native `/metrics` endpoint (`192.168.1.229:3000`) using Prometheus on Monitoring LXC 224. I visualize both in my dedicated [Gitea Grafana dashboard](../monitoring/dashboards/gitea-rocky-grafana.json), alongside my Uptime Kuma availability checks and Homepage service entry.
 

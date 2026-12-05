@@ -791,128 +791,48 @@ Then build panels from:
 ---
 ## PART 14: Add Prometheus and Grafana to Homepage
 
-On your Homepage VM, edit:
+I display my Prometheus and Grafana services alongside Uptime Kuma in my existing Homepage Monitoring group. Following my December 5, 2026 Docker migration, I manage the service entries in the persistent configuration directory on Dashboard VM 226:
 
-```text
-nano /path/to/homepage/config/services.yaml
+```bash
+sudo vim /opt/homepage-docker/app/config/services.yaml
 ```
 
-Your path might be one of these:
+The following is the monitoring integration example, using my current Monitoring LXC 224 address. I preserve my existing groups and entries when editing the file.
 
-```text
-/home/youruser/homepage/config/services.yaml
-/opt/homepage/config/services.yaml
-/docker/homepage/config/services.yaml
-```
-
-Since Homepage is already running, use the same config folder where your current services.yaml is.
-
-Add this under your Monitoring section:
-
-- Monitoring:
-    - Prometheus:
-        href: http://MONITORING-LXC-IP:9090
-        description: Metrics database and scraper
-        icon: prometheus.png
-        siteMonitor: http://MONITORING-LXC-IP:9090/-/ready
-        widget:
-          type: prometheusmetric
-          url: http://MONITORING-LXC-IP:9090
-          refreshInterval: 10000
-          metrics:
-            - label: Targets Up
-              query: count(up == 1)
-            - label: Targets Down
-              query: count(up == 0)
-
-    - Grafana:
-
-```text
-        href: http://MONITORING-LXC-IP:3000
-        description: Metrics dashboards
-        icon: grafana.png
-        siteMonitor: http://MONITORING-LXC-IP:3000
-```
-
-Example with Monitoring LXC IP as 192.168.1.250:
-
-- Monitoring:
-    - Prometheus:
-        href: http://192.168.1.250:9090
-        description: Metrics database and scraper
-        icon: prometheus.png
-        siteMonitor: http://192.168.1.250:9090/-/ready
-        widget:
-          type: prometheusmetric
-          url: http://192.168.1.250:9090
-          refreshInterval: 10000
-          metrics:
-            - label: Targets Up
-              query: count(up == 1)
-            - label: Targets Down
-              query: count(up == 0)
-
-    - Grafana:
-        href: http://192.168.1.250:3000
-        description: Metrics dashboards
-        icon: grafana.png
-        siteMonitor: http://192.168.1.250:3000
-
-Restart Homepage.
-
-If Homepage is Docker:
-
-```text
-docker restart homepage
-```
-
-If it is Docker Compose:
-
-```text
-cd /path/to/homepage
-docker compose restart
-```
-
-If it is systemd:
-
-```text
-systemctl restart homepage
-```
-
-Then open Homepage and you should see Prometheus and Grafana under Monitoring.
-
-Better Homepage layout option:
-
-Since your Homepage layout already has a Monitoring group, put Prometheus and Grafana inside that group next to Uptime Kuma.
-
-Example:
-
+```yaml
 - Monitoring:
     - Uptime Kuma:
-        href: http://UPTIME-KUMA-IP:3001
+        href: http://192.168.1.226:3001
         description: Service uptime monitoring
         icon: uptime-kuma.png
-
     - Prometheus:
-        href: http://192.168.1.250:9090
-        description: Metrics scraper
+        href: http://192.168.1.224:9090
+        description: Metrics database and scraper
         icon: prometheus.png
-        siteMonitor: http://192.168.1.250:9090/-/ready
+        siteMonitor: http://192.168.1.224:9090/-/ready
         widget:
           type: prometheusmetric
-          url: http://192.168.1.250:9090
+          url: http://192.168.1.224:9090
           refreshInterval: 10000
           metrics:
-            - label: Up
+            - label: Targets Up
               query: count(up == 1)
-            - label: Down
+            - label: Targets Down
               query: count(up == 0)
-
     - Grafana:
-        href: http://192.168.1.250:3000
+        href: http://192.168.1.224:3000
         description: Metrics dashboards
         icon: grafana.png
-        siteMonitor: http://192.168.1.250:3000
+        siteMonitor: http://192.168.1.224:3000
+```
+
+I use Docker Compose to restart Homepage when necessary:
+
+```bash
+sudo docker compose --project-directory /opt/homepage-docker/app restart homepage
+```
+
+My [Homepage deployment record](homepage-dashboard.md) documents the migration and current configuration.
 
 ---
 ## PART 15: Integrate Gitea on Rocky Linux (November 30, 2026)

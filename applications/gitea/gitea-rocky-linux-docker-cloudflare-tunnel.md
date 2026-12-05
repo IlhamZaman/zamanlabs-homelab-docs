@@ -397,7 +397,7 @@ I added Gitea under the infrastructure category in my existing Homepage `service
     siteMonitor: http://192.168.1.229:3000/api/healthz
 ```
 
-The dashboard links to the external HTTPS URL and checks the local application endpoint directly.
+The dashboard links to the external HTTPS URL and checks the local application endpoint directly. Following my December 5, 2026 Homepage migration, I maintain this entry in `/opt/homepage-docker/app/config/services.yaml`.
 
 ## 16. Install Node Exporter on Rocky Linux
 

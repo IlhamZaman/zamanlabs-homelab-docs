@@ -19,7 +19,7 @@ flowchart TD
     GW[Ubuntu Gateway VM<br/>Nginx and cloudflared]
     TN[TrueNAS SCALE VM<br/>HBA Passthrough and RAIDZ3]
     MON[Monitoring LXC<br/>Prometheus and Grafana]
-    DASH[Fedora Dashboard VM<br/>Uptime Kuma and Homepage]
+    DASH[Fedora Dashboard VM<br/>Uptime Kuma and Docker Homepage]
     DNS[openSUSE VM<br/>Technitium DNS]
     JFMAIN[VM 240<br/>jellyfin-main<br/>K3s + etcd + Jellyfin primary]
     JFFAIL[VM 243<br/>jellyfin-failover<br/>K3s + etcd + Jellyfin failover]
@@ -102,6 +102,10 @@ Read the full [migration record and resource-pool guide](proxmox/vmid-renumberin
 ## November 2026 Gitea Deployment
 
 On **November 30, 2026**, I deployed Gitea on **VMID 229 / `192.168.1.229` (`rocky-gitea`)** using Rocky Linux 9.9, Docker Compose, and SQLite. Gitea is reachable directly over the LAN on port `3000` and remotely through my existing dashboard-managed Ubuntu Gateway Cloudflare Tunnel at `https://git.zaman-labs.dev`. The [deployment record](applications/gitea/gitea-rocky-linux-docker-cloudflare-tunnel.md) covers the implementation, cache bypass, authentication, Git validation, backups, and monitoring. I also integrated Node Exporter and Gitea's authenticated native metrics into my existing Prometheus instance on Monitoring LXC 224, and imported my dedicated [Gitea Grafana dashboard](monitoring/dashboards/gitea-rocky-grafana.json).
+
+## December 2026 Homepage Security Hardening
+
+On **December 5, 2026**, I migrated my native Homepage installation on **VMID 226 / `192.168.1.226`** to Docker Compose (`v2.9.1`) under `/opt/homepage-docker/app`. I preserved the original configuration and custom assets, enforced Cloudflare Access for the public hostname, and replaced its full-administrator TrueNAS API key with a dedicated, expiring read-only credential. Uptime Kuma remained unchanged. This completed finding HSH-P2-001 from my Hogwarts Security Hardening Audit: Phase II. See my [Homepage migration and hardening record](monitoring/homepage-dashboard.md).
 
 ## Current Ansible Source of Truth
 

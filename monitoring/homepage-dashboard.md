@@ -1,1096 +1,362 @@
-<!--
-Organized from: STEP 10 Homepage Dashboard Setup(2).txt
-Source wording and technical details were preserved as closely as possible.
-Updated 2026-08-12 after resolving Homepage 1.13.1 / TrueNAS SCALE 25.10.4 API authentication.
--->
+# Homepage Dashboard: Docker Compose Migration and Security Hardening
 
-> [!CAUTION]
-> This is a historical implementation record. Verify versions, addresses, paths, and commands against the live environment before applying changes.
+**Environment:** Zaman Labs | Fedora Dashboard VM 226 | December 5, 2026
 
-## STEP 10 Homepage Dashboard Setup
+**Status:** Implemented and validated
 
-This step covers setting up Homepage on the existing Fedora Uptime Kuma VM, customizing the dashboard style, adding service cards, removing default bookmark sections, adding icons, and adding Proxmox/TrueNAS widgets. It also documents the current secure TrueNAS API configuration using HTTPS and a protected systemd environment file.
+**Security remediation:** HSH-P2-001 (Hogwarts Security Hardening Audit: Phase II)
 
----
-# 1. What Homepage Is For
+I migrated my native Homepage installation from v1.13.2 to v2.9.1 using Docker Compose. I preserved my existing YAML configuration, dashboard appearance, bookmarks, widgets, and custom assets while keeping Uptime Kuma running on the same VM. I secured external access through my existing Cloudflare Access application and replaced the full-administrator TrueNAS credential with a dedicated, expiring read-only API key.
 
-Homepage is a self-hosted dashboard for a homelab. It does not replace Uptime Kuma.
+> [!IMPORTANT]
+> This is my completed implementation record. I keep real configuration files, API credentials, and backups outside Git. I use placeholders in public examples and verify live paths and versions before reusing these commands.
 
-Uptime Kuma monitors whether services are online or offline.
-Homepage acts as the clean front page where I can organize links and widgets for services like Proxmox, TrueNAS, Jellyfin, Technitium DNS, Uptime Kuma, Cloudflare, and other homelab tools.
+## 1. Deployment overview
 
-Homepage was installed on the same Fedora VM as Uptime Kuma.
+| Component | My implementation |
+|---|---|
+| Dashboard VM | Fedora Linux, VMID 226, `192.168.1.226` |
+| Homepage | `ghcr.io/gethomepage/homepage:v2.9.1` |
+| Original native application | `/opt/homepage/app` (retained, service disabled) |
+| Docker application directory | `/opt/homepage-docker/app` |
+| Homepage production endpoint | `http://192.168.1.226:3000` |
+| Homepage external endpoint | `https://homepage.zaman-labs.dev` |
+| External authentication | Cloudflare Access |
+| Uptime Kuma | Native service, port `3001` |
+| TrueNAS integration | HTTPS, v2 widget, read-only API key |
 
-Typical ports:
+Homepage is my service portal. Uptime Kuma remains responsible for availability monitoring; Prometheus and Grafana provide metrics and observability.
 
-Homepage: http://FEDORA-VM-IP:3000
-Uptime Kuma: http://FEDORA-VM-IP:3001
+## 2. Secure the existing Cloudflare Access application
 
----
-## 2. Installing Homepage on Fedora Without Docker
+Before migrating, I opened the [Cloudflare One dashboard](https://one.dash.cloudflare.com/) and navigated to **Access controls → Policies**. I created `Homepage - Authorized Access` with action **Allow**, an **Emails** Include rule for my authorized identity, and a 24-hour session duration. Under **Access controls → Applications**, I attached this policy to the existing Homepage application, removed its previous Bypass policy, and saved the configuration. I retained the existing Ubuntu Gateway tunnel and hostname.
 
-SSH into the Fedora VM:
+I checked the public hostname from an unauthenticated browser session and then authenticated using my authorized identity. External requests now require Cloudflare Access before reaching Homepage.
 
-```text
-ssh youruser@YOUR-FEDORA-VM-IP
+```bash
+curl -sI https://homepage.zaman-labs.dev
 ```
 
-Update Fedora:
+## 3. Inspect and back up my native installation
 
-```text
-sudo dnf update -y
+On the Dashboard VM, I identified the native systemd service, its configuration and environment files, and the existing listener ports.
+
+```bash
+cat /etc/os-release
+sudo systemctl show homepage.service \
+  -p User -p Group -p WorkingDirectory -p FragmentPath \
+  -p EnvironmentFiles -p MainPID
+sudo ss -lntp | grep -E ':(3000|3001|3100)\b'
+getenforce
 ```
 
-Install required packages:
+I kept a protected copy of the YAML files, environment file, systemd unit, and custom assets, and retained the original application for recovery.
 
-```text
-sudo dnf install -y git nodejs npm firewalld
+```bash
+HP_UNIT=homepage.service
+HP_APP=/opt/homepage/app
+HP_CONFIG="$HP_APP/config"
+HP_ENV=/etc/homepage/homepage.env
+BACKUP="/root/homepage-backups/$(date +%F_%H%M%S)"
+
+sudo test -f "$HP_CONFIG/services.yaml"
+sudo test -f "$HP_ENV"
+sudo find "$HP_CONFIG" -type l -ls
+sudo install -d -m 0700 "$BACKUP"
+sudo cp -a "$HP_CONFIG" "$BACKUP/config"
+sudo cp -a "$HP_ENV" "$BACKUP/homepage.env"
+sudo systemctl cat "$HP_UNIT" | sudo tee "$BACKUP/homepage.service" >/dev/null
+sudo chmod 600 "$BACKUP/homepage.env" "$BACKUP/homepage.service"
+
+for folder in icons images; do
+  if sudo test -d "$HP_APP/public/$folder"; then
+    sudo cp -a "$HP_APP/public/$folder" "$BACKUP/"
+  fi
+done
+
+sudo diff -qr "$HP_CONFIG" "$BACKUP/config"
+sudo cmp "$HP_ENV" "$BACKUP/homepage.env"
 ```
 
-Check Node and npm:
+I checked the existing Proxmox backup before continuing. The protected backup stays on the VM, outside this repository.
 
-```text
-node -v
-npm -v
+## 4. Prepare Docker Engine and Compose
+
+I used Docker Engine and the Compose plugin on Fedora, with the official Docker repository. I verified that Docker was operational and that the existing native services remained available.
+
+```bash
+sudo dnf install dnf-plugins-core
+sudo dnf config-manager addrepo \
+  --from-repofile https://download.docker.com/linux/fedora/docker-ce.repo
+sudo dnf install docker-ce docker-ce-cli containerd.io \
+  docker-buildx-plugin docker-compose-plugin
+sudo systemctl enable --now docker
+sudo docker version
+sudo docker compose version
 ```
 
-Install pnpm:
+I retained the existing host security controls and used `sudo docker` for administration.
 
-```text
-sudo npm install -g pnpm
+## 5. Prepare my parallel Docker application
+
+I created a dedicated service identity and a separate application directory so the copied configuration would not overwrite the original deployment.
+
+```bash
+getent passwd homepage-docker >/dev/null || \
+  sudo useradd --system --user-group --no-create-home \
+    --shell /usr/sbin/nologin homepage-docker
+
+HP_DOCKER=/opt/homepage-docker/app
+sudo install -d -m 0700 /opt/homepage-docker "$HP_DOCKER"
+sudo install -d -m 0700 \
+  "$HP_DOCKER/config" "$HP_DOCKER/icons" "$HP_DOCKER/images"
+sudo cp -a "$BACKUP/config/." "$HP_DOCKER/config/"
+
+for folder in icons images; do
+  if sudo test -d "$BACKUP/$folder"; then
+    sudo cp -a "$BACKUP/$folder/." "$HP_DOCKER/$folder/"
+  fi
+done
+
+sudo diff -qr "$BACKUP/config" "$HP_DOCKER/config"
+sudo chown -R homepage-docker:homepage-docker \
+  "$HP_DOCKER/config" "$HP_DOCKER/icons" "$HP_DOCKER/images"
+sudo chmod -R u=rwX,go= \
+  "$HP_DOCKER/config" "$HP_DOCKER/icons" "$HP_DOCKER/images"
+
+sudo sh -c '
+  umask 077
+  printf "PUID=%s\nPGID=%s\n" \
+    "$(id -u homepage-docker)" "$(id -g homepage-docker)" \
+    > /opt/homepage-docker/app/.env
+'
 ```
 
-Check pnpm:
+My application directory is organized as follows:
 
 ```text
-pnpm -v
+/opt/homepage-docker/app/
+├── compose.yaml
+├── .env             # numeric PUID and PGID
+├── homepage.env     # protected credentials; not tracked in Git
+├── config/
+├── icons/
+└── images/
 ```
 
-Create a dedicated Homepage system user:
+## 6. Migrate my environment variables
 
-```text
-sudo useradd --system --create-home --home-dir /opt/homepage --shell /sbin/nologin homepage
+I copied the existing `HOMEPAGE_VAR_` values from the running native service into the new protected environment file without printing their contents.
+
+```bash
+HP_PID="$(sudo systemctl show homepage.service -p MainPID --value)"
+sudo python3 - "$HP_PID" <<'PYTHON'
+import os
+import sys
+
+pid = int(sys.argv[1])
+if pid <= 1:
+    raise SystemExit("Homepage is not running")
+with open(f"/proc/{pid}/environ", "rb") as f:
+    entries = f.read().split(b"\0")
+variables = [entry for entry in entries if entry.startswith(b"HOMEPAGE_VAR_")]
+if not variables or any(b"\n" in v or b"\r" in v for v in variables):
+    raise SystemExit("Review environment variable format before migration")
+fd = os.open("/opt/homepage-docker/app/homepage.env",
+             os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+with os.fdopen(fd, "wb") as f:
+    f.write(b"\n".join(variables) + b"\n")
+print(f"Migrated {len(variables)} environment variables")
+PYTHON
+
+sudo grep -q '^HOMEPAGE_VAR_TRUENAS_KEY=' \
+  /opt/homepage-docker/app/homepage.env
+sudo cut -d= -f1 /opt/homepage-docker/app/homepage.env
 ```
 
-Download Homepage:
+I used the raw Compose environment-file format to preserve literal values. My actual API keys remain in the root-owned environment file with mode `0600`.
 
-```text
-sudo git clone https://github.com/gethomepage/homepage.git /opt/homepage/app
+## 7. Replace the privileged TrueNAS API credential
+
+In my TrueNAS management interface, I navigated to **Credentials → Users** and created a dedicated monitoring user, `homepage_monitor`, with the **Readonly Admin** role. I granted TrueNAS access without SMB, SSH, shell, or sudo privileges.
+
+I generated a user-linked API key named `homepage-monitoring` through the API key management interface, associated it with the monitoring user, and set a 90-day expiration. I stored the new key only in my protected Docker environment file:
+
+```bash
+sudo vim /opt/homepage-docker/app/homepage.env
+sudo chmod 600 /opt/homepage-docker/app/homepage.env
+sudo stat -c '%a %U:%G %n' /opt/homepage-docker/app/homepage.env
 ```
 
-Fix ownership:
+The variable is `HOMEPAGE_VAR_TRUENAS_KEY`. I retained my TrueNAS v2 widget configuration and used HTTPS for the API connection. The key reference in the YAML remains a variable, never a literal secret:
 
-```text
-sudo chown -R homepage:homepage /opt/homepage
+```yaml
+widget:
+  type: truenas
+  url: https://YOUR-TRUENAS-IP
+  version: 2
+  key: "{{HOMEPAGE_VAR_TRUENAS_KEY}}"
+  enablePools: true
+  nasType: scale
 ```
 
-Install and build Homepage:
+I revoked the previous full-administrator Homepage key after confirming its replacement. I use the new read-only credential for storage health and pool information.
 
-```text
-cd /opt/homepage/app
-sudo -u homepage pnpm install
-sudo -u homepage pnpm build
+## 8. Deploy Homepage with Docker Compose
+
+I created `/opt/homepage-docker/app/compose.yaml` with a pinned image version, dedicated UID/GID, persistent configuration, SELinux-labeled mounts, and restricted container privileges. For parallel testing I initially bound the container to `127.0.0.1:3100:3000`.
+
+The following is my final production Compose definition (the test binding was replaced with the production binding in section 10):
+
+```yaml
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:v2.9.1
+    container_name: homepage
+    restart: unless-stopped
+    ports:
+      - "192.168.1.226:3000:3000"
+    env_file:
+      - path: ./homepage.env
+        format: raw
+    environment:
+      PUID: "${PUID}"
+      PGID: "${PGID}"
+      HOMEPAGE_CONFIG_DIR: /app/config
+      HOMEPAGE_ALLOWED_HOSTS: "localhost:3100,127.0.0.1:3100,homepage.zaman-labs.dev,192.168.1.226:3000"
+      LOG_TARGETS: both
+    volumes:
+      - ./config:/app/config:Z
+      - ./icons:/app/public/icons:ro,Z
+      - ./images:/app/public/images:ro,Z
+    security_opt:
+      - no-new-privileges:true
+    privileged: false
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 ```
 
-Create the config folder:
+I kept the Compose file protected and validated the configuration without printing resolved credentials. With the loopback test binding in place, I pulled and started the image:
 
-```text
-sudo -u homepage cp -r /opt/homepage/app/src/skeleton /opt/homepage/app/config
+```bash
+sudo chmod 600 /opt/homepage-docker/app/compose.yaml
+sudo docker compose --project-directory /opt/homepage-docker/app config --quiet
+sudo docker compose --project-directory /opt/homepage-docker/app pull
+sudo docker compose --project-directory /opt/homepage-docker/app up -d
+sudo docker compose --project-directory /opt/homepage-docker/app ps
+sudo ss -lntp | grep -E ':(3000|3001|3100)\b'
+curl -fsS http://127.0.0.1:3100/api/healthcheck
 ```
 
----
-## 3. Creating the systemd Service
+## 9. Validate my migrated dashboard
 
-Find the Fedora VM IP:
+I tested the parallel deployment privately before switching the production listener. I verified the existing service groups, bookmarks, custom assets, layout, Proxmox widget, TrueNAS widget, monitoring integrations, and service links. My original Homepage and Uptime Kuma continued running during testing.
 
-```text
-ip a
+| Test listener | Purpose |
+|---|---|
+| `3000` | Existing native Homepage |
+| `3001` | Existing native Uptime Kuma |
+| `127.0.0.1:3100` | Parallel Docker Homepage |
+
+## 10. Switch production to Docker
+
+After testing, I changed the Compose port mapping from `127.0.0.1:3100:3000` to `192.168.1.226:3000:3000`, as shown in section 8. I retained the same Cloudflare Tunnel origin (`http://192.168.1.226:3000`) and public hostname.
+
+```bash
+sudo vim /opt/homepage-docker/app/compose.yaml
+sudo docker compose --project-directory /opt/homepage-docker/app config --quiet
+sudo systemctl stop homepage.service
+sudo ss -lntp | grep ':3000\b'
+sudo docker compose --project-directory /opt/homepage-docker/app up -d --force-recreate
+sudo docker compose --project-directory /opt/homepage-docker/app ps
+curl -fsS http://192.168.1.226:3000/api/healthcheck
 ```
 
-Create a protected directory for Homepage secrets:
+I verified the dashboard through Cloudflare Access, including its read-only TrueNAS integration. Once production was healthy, I disabled the old native service while retaining the original application and protected backup.
 
-```text
-sudo install -d -m 700 -o root -g root /etc/homepage
+```bash
+sudo systemctl disable homepage.service
+sudo systemctl is-enabled homepage.service
+sudo systemctl is-enabled docker
+sudo docker inspect homepage --format '{{.HostConfig.RestartPolicy.Name}}'
 ```
 
-Create the Homepage environment file:
+## 11. Verify the completed hardening
 
-```text
-sudo install -m 600 -o root -g root /dev/null /etc/homepage/homepage.env
+```bash
+sudo docker inspect homepage --format '{{.Config.Image}}'
+sudo docker inspect homepage --format 'Privileged: {{.HostConfig.Privileged}}'
+sudo docker inspect homepage --format '{{json .HostConfig.SecurityOpt}}'
+sudo docker inspect homepage --format '{{range .Mounts}}{{println .Source "->" .Destination}}{{end}}'
+sudo docker top homepage -eo pid,user,group,args
+sudo stat -c '%a %U:%G %n' /opt/homepage-docker/app/homepage.env
+sudo ss -lntp | grep ':3001\b'
 ```
 
-Verify the permissions:
+I checked the container image, application process identity, bind mounts, restart policy, privilege settings, credential file permissions, and Uptime Kuma listener. I also verified that my previous TrueNAS administrator key was revoked, my monitoring key was active, and external requests still required Cloudflare Access.
 
-```text
-sudo stat -c '%A %a %U:%G %n' /etc/homepage/homepage.env
-```
+## 12. Maintain my dashboard configuration
 
-Expected:
+I preserved my existing dashboard files rather than recreating the layout. I now manage the configuration under `/opt/homepage-docker/app/config/`.
 
-```text
--rw------- 600 root:root /etc/homepage/homepage.env
-```
+| File | Purpose |
+|---|---|
+| `settings.yaml` | Appearance, layout, and background |
+| `services.yaml` | Service cards and service widgets |
+| `widgets.yaml` | Top-level information widgets |
+| `bookmarks.yaml` | Bookmark groups and links |
+| `custom.css`, `custom.js` | Custom dashboard styling and behavior, where present |
+| `images/`, `icons/` | Custom assets mounted into the container's public directory |
 
-Create the systemd service:
+I retained my dark slate theme, blue-hour background, frosted cards, service groups, and existing widgets. The following appearance example is preserved from my original documentation; my copied live files remain the source of truth.
 
-```text
-sudo nano /etc/systemd/system/homepage.service
-```
-
-Example service file:
-
-```ini
-[Unit]
-Description=Homepage Dashboard
-After=network.target
-
-[Service]
-Type=simple
-User=homepage
-Group=homepage
-WorkingDirectory=/opt/homepage/app
-Environment=HOMEPAGE_ALLOWED_HOSTS=YOUR-FEDORA-VM-IP:3000,localhost:3000,127.0.0.1:3000
-EnvironmentFile=/etc/homepage/homepage.env
-ExecStart=/usr/local/bin/pnpm start
-Restart=always
-RestartSec=10
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Replace `YOUR-FEDORA-VM-IP` with the real IP address of the Fedora VM.
-
-The `EnvironmentFile` line allows Homepage secrets to be kept outside the normal YAML configuration. The environment file is root-owned and mode `0600` so it is not readable by normal local users.
-
-Save the file:
-
-```text
-CTRL + O
-ENTER
-CTRL + X
-```
-
-Enable and start Homepage:
-
-```text
-sudo systemctl daemon-reload
-sudo systemctl enable --now homepage
-```
-
-Check the service:
-
-```text
-systemctl status homepage
-```
-
-View logs if needed:
-
-```text
-journalctl -u homepage -f
-```
-
----
-## 4. Opening the Firewall Port
-
-Homepage uses port 3000 by default.
-
-Enable firewalld and open the port:
-
-```text
-sudo systemctl enable --now firewalld
-sudo firewall-cmd --add-port=3000/tcp --permanent
-sudo firewall-cmd --reload
-```
-
-Then open Homepage in the browser:
-
-http://YOUR-FEDORA-VM-IP:3000
-
----
-## 5. Main Config Files
-
-Homepage uses separate YAML files for different parts of the dashboard.
-
-Main files used:
-
-```text
-/opt/homepage/app/config/settings.yaml
-/opt/homepage/app/config/services.yaml
-/opt/homepage/app/config/widgets.yaml
-/opt/homepage/app/config/bookmarks.yaml
-/etc/homepage/homepage.env
-```
-
-What each file does:
-
-```text
-settings.yaml              = Theme, background, blur, card style, layout columns
-services.yaml              = Main service cards and service widgets
-widgets.yaml               = Top widgets like date, weather, search, local resources
-bookmarks.yaml             = Bookmark sections like Developer, Social, Entertainment
-/etc/homepage/homepage.env = Protected Homepage environment secrets
-```
-
-Important note:
-
-The Proxmox widget does not go in widgets.yaml.
-It goes inside services.yaml under the Proxmox service card.
-
----
-## 6. Setting a Background Image
-
-Create an images folder:
-
-```text
-sudo mkdir -p /opt/homepage/app/public/images
-```
-
-Place the background image in this folder.
-
-Example image path used:
-
-```text
-/opt/homepage/app/public/images/bluehour.jpg
-```
-
-If copying from another computer:
-
-```text
-scp bluehour.jpg youruser@YOUR-FEDORA-VM-IP:/tmp/bluehour.jpg
-```
-
-Then move it into place:
-
-```text
-sudo mv /tmp/bluehour.jpg /opt/homepage/app/public/images/bluehour.jpg
-sudo chown homepage:homepage /opt/homepage/app/public/images/bluehour.jpg
-```
-
----
-## 7. Final settings.yaml Used
-
-Open settings.yaml:
-
-```text
-sudo nano /opt/homepage/app/config/settings.yaml
-```
-
-Final settings used:
-
----
-```text
+```yaml
 title: Zaman Labs
 theme: dark
 color: slate
 headerStyle: clean
 statusStyle: dot
 target: _blank
-```
 
 background:
-
-```text
   image: /images/bluehour.jpg
   blur: lg
   opacity: 65
-```
 
 cardBlur: sm
-
 hideVersion: true
 
 layout:
-
-```text
   System:
     style: row
     columns: 1
-```
 
   Monitoring:
-
-```text
     style: row
     columns: 2
-```
 
   Entertainment:
-
-```text
     style: row
     columns: 2
-```
 
   Infrastructure:
-
-```text
     style: row
     columns: 2
-```
 
   Network:
-
-```text
     style: row
     columns: 3
-```
 
   Links:
-
-```text
     style: row
     columns: 2
 ```
 
-Save:
-
-CTRL + O
-ENTER
-CTRL + X
-
-Restart Homepage:
-
-```text
-sudo systemctl restart homepage
-```
-
-Note:
-
-The section names under layout must match the group names in services.yaml exactly.
-For example, if settings.yaml has "Infrastructure", then services.yaml also needs a group named "Infrastructure".
-
----
-## 8. Background Blur
-
-The background blur is controlled inside settings.yaml under the background section.
-
-Example:
-
-background:
-
-```text
-  image: /images/bluehour.jpg
-  blur: lg
-  opacity: 65
-```
-
-Blur options can include:
-
-sm
-md
-lg
-
-If the background is too blurry or washed out, try:
-
-background:
-
-```text
-  image: /images/bluehour.jpg
-  blur: md
-  opacity: 50
-```
-
-Restart after changes:
-
-```text
-sudo systemctl restart homepage
-```
-
----
-## 9. Removing the Default Bookmark Section
-
-The default Developer, Social, and Entertainment bookmark row comes from bookmarks.yaml.
-
-Open it:
-
-```text
-sudo nano /opt/homepage/app/config/bookmarks.yaml
-```
-
-To remove all default bookmarks, replace the whole file with:
-
----
-
-Save and restart:
-
-```text
-sudo systemctl restart homepage
-```
-
----
-## 10. Adding Icons to Bookmarks
-
-Bookmarks can use icons too.
-
-Open bookmarks.yaml:
-
-```text
-sudo nano /opt/homepage/app/config/bookmarks.yaml
-```
-
-Example:
-
----
-- Developer:
-    - GitHub:
-        - icon: github.png
-          href: https://github.com
-
-    - ChatGPT:
-        - icon: openai.png
-          href: https://chatgpt.com
-
-- Social:
-    - Reddit:
-        - icon: reddit.png
-          href: https://reddit.com
-
-- Entertainment:
-    - YouTube:
-        - icon: youtube.png
-          href: https://youtube.com
-
-Restart:
-
-```text
-sudo systemctl restart homepage
-```
-
-Common icon names:
-
-github.png
-reddit.png
-youtube.png
-cloudflare.png
-proxmox.png
-truenas.png
-jellyfin.png
-uptime-kuma.png
-
----
-## 11. Top widgets.yaml Example
-
-widgets.yaml is only for top info widgets like date, weather, and local resources.
-
-Open:
-
-```text
-sudo nano /opt/homepage/app/config/widgets.yaml
-```
-
-Example:
-
----
-- datetime:
-
-```text
-    text_size: xl
-    format:
-      dateStyle: short
-      timeStyle: short
-```
-
-- openmeteo:
-
-```text
-    label: Philadelphia
-    latitude: 39.9526
-    longitude: -75.1652
-    timezone: America/New_York
-    units: imperial
-    cache: 5
-```
-
-Restart:
-
-```text
-sudo systemctl restart homepage
-```
-
-Note:
-
-The resources widget in widgets.yaml only monitors the Fedora VM where Homepage is installed.
-It does not monitor Proxmox.
-
-Example Fedora-only resources widget:
-
-- resources:
-
-```text
-    cpu: true
-    memory: true
-    disk: /
-```
-
-This was removed because I wanted Proxmox resource usage instead of Fedora VM usage.
-
----
-## 12. Proxmox Widget Permissions
-
-For Homepage to read Proxmox resource usage safely, create a read-only API token.
-
-Recommended permission:
-
-Role: PVEAuditor
-Path: /
-Propagate: Checked
-Privilege Separation: Checked
-
-Best practice:
-
-Do not use root@pam directly.
-Create a separate user such as:
-
-api@pam
-
-Then create a token:
-
-api@pam!homepage
-
-Proxmox GUI steps:
-
-Datacenter > Permissions > Groups
-Create group:
-
-api-ro-users
-
-Then:
-
-Datacenter > Permissions
-Add > Group Permission
-
-```text
-Path: /
-Group: api-ro-users
-Role: PVEAuditor
-Propagate: Checked
-```
-
-Then:
-
-Datacenter > Permissions > Users
-Add user:
-
-User name: api
-Realm: Linux PAM standard authentication
-Group: api-ro-users
-
-Then:
-
-Datacenter > Permissions > API Tokens
-Add token:
-
-User: api@pam
-Token ID: homepage
-Privilege Separation: Checked
-
-Copy the token secret. It is shown only once.
-
-Then add API token permission:
-
-Datacenter > Permissions
-Add > API Token Permission
-
-Path: /
-API Token: api@pam!homepage
-Role: PVEAuditor
-Propagate: Checked
-
----
-## 13. Adding the Proxmox Widget
-
-The Proxmox widget belongs inside services.yaml, not widgets.yaml.
-
-Open:
-
-```text
-sudo nano /opt/homepage/app/config/services.yaml
-```
-
-Example Proxmox card:
-
----
-- System:
-    - Proxmox VE:
-        icon: proxmox.png
-        href: https://YOUR-PROXMOX-IP:8006
-        description: Main virtualization host
-        widget:
-          type: proxmox
-          url: https://YOUR-PROXMOX-IP:8006
-          username: api@pam!homepage
-          password: YOUR_TOKEN_SECRET
-          node: pve
-          fields:
-            - vms
-            - lxc
-            - resources.cpu
-            - resources.mem
-
-Replace:
-
-YOUR-PROXMOX-IP
-YOUR_TOKEN_SECRET
-pve
-
-The node name should match the Proxmox node name. It is usually visible in the Proxmox left sidebar. It can also be checked on Proxmox with:
-
-hostname
-
-Restart:
-
-```text
-sudo systemctl restart homepage
-```
-
-Check logs:
-
-```text
-journalctl -u homepage -n 80 --no-pager
-```
-
----
-## 14. Making the Proxmox Widget Appear Near the Top
-
-Homepage does not allow the Proxmox service widget inside widgets.yaml next to the weather/date widgets.
-
-To make it appear near the top, put Proxmox as the first group in services.yaml.
-
-Example:
-
----
-- System:
-    - Proxmox VE:
-        icon: proxmox.png
-        href: https://YOUR-PROXMOX-IP:8006
-        description: Main virtualization host
-        widget:
-          type: proxmox
-          url: https://YOUR-PROXMOX-IP:8006
-          username: api@pam!homepage
-          password: YOUR_TOKEN_SECRET
-          node: pve
-          fields:
-            - vms
-            - lxc
-            - resources.cpu
-            - resources.mem
-
-Then make sure System is first in settings.yaml:
-
-layout:
-
-```text
-  System:
-    style: row
-    columns: 1
-```
-
-  Monitoring:
-
-```text
-    style: row
-    columns: 2
-```
-
-  Entertainment:
-
-```text
-    style: row
-    columns: 2
-```
-
-  Infrastructure:
-
-```text
-    style: row
-    columns: 2
-```
-
-  Network:
-
-```text
-    style: row
-    columns: 3
-```
-
-  Links:
-
-```text
-    style: row
-    columns: 2
-```
-
----
-## 15. Proxmox Storage Resources
-
-The Homepage Proxmox widget can show:
-
-VM count
-LXC count
-CPU usage
-Memory usage
-
-It does not show Proxmox storage/disk usage directly.
-
-Supported fields used:
-
-fields:
-  - vms
-  - lxc
-  - resources.cpu
-  - resources.mem
-
-For storage monitoring, the better option is to use the TrueNAS widget, since the storage pool is managed inside TrueNAS.
-
----
-## 16. Creating a TrueNAS API Key
-
-The current TrueNAS integration uses the Homepage TrueNAS widget with:
-
-```yaml
-version: 2
-```
-
-For TrueNAS 25.04 and later, Homepage uses the newer WebSocket API when `version: 2` is configured.
-
-### Create the key in TrueNAS SCALE
-
-1. Open TrueNAS over HTTPS:
-
-```text
-https://YOUR-TRUENAS-IP
-```
-
-2. Open the user/profile menu in the top-right.
-3. Select:
-
-```text
-My API Keys
-```
-
-Alternative path:
-
-```text
-Credentials > Users > select user > View API Keys
-```
-
-4. Click **Add API Key**.
-5. Give the key a descriptive name such as:
-
-```text
-homepage
-```
-
-6. Select the user account the key belongs to.
-7. Leave **Non-expiring** enabled unless an expiration is specifically wanted.
-8. Save.
-9. Copy the generated API key immediately. TrueNAS does not allow the same key string to be viewed again after the dialog is closed.
-
-> [!IMPORTANT]
-> A TrueNAS user-linked API key provides password-equivalent API access as its associated user and is not protected by that user's 2FA configuration. Treat the key as a secret.
-
-> [!WARNING]
-> TrueNAS 25.10 requires HTTPS for API-key authentication. If a user-linked API key is submitted during an authentication attempt over insecure HTTP, TrueNAS revokes it. A revoked key must be reset, which generates a new key string.
-
-Do not configure the Homepage TrueNAS widget with:
-
-```yaml
-url: http://YOUR-TRUENAS-IP
-```
-
-Use HTTPS:
-
-```yaml
-url: https://YOUR-TRUENAS-IP
-```
-
----
-## 17. Storing the TrueNAS API Key Securely
-
-Do not store the live TrueNAS API key directly in:
-
-```text
-/opt/homepage/app/config/services.yaml
-```
-
-The Homepage configuration file can be readable by users who should not have access to the API key. The current setup stores the key in the protected environment file created earlier:
-
-```text
-/etc/homepage/homepage.env
-```
-
-Stop Homepage before rotating or replacing the TrueNAS key:
-
-```text
-sudo systemctl stop homepage.service
-```
-
-Open the environment file:
-
-```text
-sudo nano /etc/homepage/homepage.env
-```
-
-Add the key:
-
-```ini
-HOMEPAGE_VAR_TRUENAS_KEY=REDACTED
-```
-
-Do not put the real key in this repository.
-
-Verify the environment file permissions:
-
-```text
-sudo stat -c '%A %a %U:%G %n' /etc/homepage/homepage.env
-```
-
-Expected:
-
-```text
--rw------- 600 root:root /etc/homepage/homepage.env
-```
-
-The systemd unit must contain:
-
-```ini
-EnvironmentFile=/etc/homepage/homepage.env
-```
-
-Reload systemd after changing the service unit:
-
-```text
-sudo systemctl daemon-reload
-```
-
-Homepage supports environment-secret substitution for variables beginning with `HOMEPAGE_VAR_`. The TrueNAS widget references the environment variable instead of containing the API key itself.
-
----
-## 18. Adding the TrueNAS Widget
-
-Open `services.yaml`:
-
-```text
-sudo nano /opt/homepage/app/config/services.yaml
-```
-
-Example TrueNAS card:
-
-```yaml
-- Infrastructure:
-    - TrueNAS:
-        icon: truenas.png
-        href: https://YOUR-TRUENAS-IP
-        description: NAS storage
-        widget:
-          type: truenas
-          url: https://YOUR-TRUENAS-IP
-          version: 2
-          key: "{{HOMEPAGE_VAR_TRUENAS_KEY}}"
-          enablePools: true
-```
-
-Replace:
-
-```text
-YOUR-TRUENAS-IP
-```
-
-Do **not** replace `{{HOMEPAGE_VAR_TRUENAS_KEY}}` with the literal API key. Homepage replaces that reference with the value loaded from the protected environment file.
-
-Start or restart Homepage:
-
-```text
-sudo systemctl restart homepage.service
-```
-
-Check the service:
-
-```text
-systemctl status homepage.service --no-pager
-```
-
----
-## 19. TrueNAS Widget Authentication Troubleshooting
-
-### Resolved 2026-08-12
-
-Affected systems during the incident:
-
-```text
-Homepage: 1.13.1 on kuma-homepage / 192.168.1.226
-TrueNAS SCALE: 25.10.4 on 192.168.1.253
-```
-
-The TrueNAS service card showed a green status indicator, but the widget could not authenticate.
-
-Homepage logs showed:
-
-```text
-TrueNAS API key [REDACTED] failed
-Websocket call for TrueNAS failed: TrueNAS authentication failed
-```
-
-The green service status did not prove that widget authentication was working. It only showed that the separate service/ping check could reach TrueNAS.
-
-### Root cause 1: HTTP was used for API-key authentication
-
-The widget originally used:
-
-```yaml
-url: http://192.168.1.253
-```
-
-while also using a user-linked API key.
-
-For TrueNAS 25.10, API-key authentication must use HTTPS. An API key submitted over HTTP can be revoked automatically.
-
-The widget URL was corrected to:
-
-```yaml
-url: https://192.168.1.253
-```
-
-and the v2 widget configuration was retained:
-
-```yaml
-version: 2
-```
-
-### Root cause 2: the API key was stored directly in `services.yaml`
-
-The key was originally stored directly in:
-
-```text
-/opt/homepage/app/config/services.yaml
-```
-
-The file was mode `0644`, so the key was treated as exposed and replaced.
-
-The replacement key was moved to:
-
-```text
-/etc/homepage/homepage.env
-```
-
-with:
-
-```text
-root:root
-0600
-```
-
-### Intermediate failure: Homepage loaded the secret but the widget did not reference it
-
-A read-only verification showed:
-
-```text
-HTTPS: correct
-version: 2: correct
-HOMEPAGE_VAR_TRUENAS_KEY: loaded and non-empty
-homepage.service: active
-```
-
-but the TrueNAS widget was still missing:
-
-```yaml
-key: "{{HOMEPAGE_VAR_TRUENAS_KEY}}"
-```
-
-Without that `key:` line, Homepage had the secret in its process environment but the TrueNAS widget was not told to use it.
-
-After adding the line, the configuration structure was correct.
-
-### Final failure: TrueNAS still rejected the old/revoked key
-
-After HTTPS, `version: 2`, the environment file, and the `key:` reference were all correct, Homepage still logged:
-
-```text
-Websocket call for TrueNAS failed: TrueNAS authentication failed
-```
-
-The TrueNAS API key itself was then reset/replaced and the new value was stored in:
-
-```text
-/etc/homepage/homepage.env
-```
-
-Homepage was restarted.
-
-The final read-only check reported:
-
-```text
-PASS — fixed.
-homepage.service: active
-No TrueNAS widget errors in the last two minutes
-No recent authentication failures detected
-```
-
-### Key-length troubleshooting note
-
-A diagnostic check of the value loaded into the running Homepage process reported:
-
-```text
-Loaded key length: 66
-```
-
-The widget was nevertheless authenticating successfully and the logs were clean.
-
-Do not trim, rewrite, or reset a working API key solely because a diagnostic character count differs from an expected value. Successful authentication and clean current logs are the operational validation that matters for this setup.
-
-### Safe validation commands
-
-Check Homepage:
-
-```text
-systemctl is-active homepage.service
-```
-
-Check recent logs:
-
-```text
-sudo journalctl -u homepage.service --since "2 minutes ago" --no-pager
-```
-
-Filter for likely TrueNAS/authentication errors:
-
-```text
-sudo journalctl -u homepage.service --since "2 minutes ago" --no-pager \
-  | grep -iE 'truenas|websocket|auth|error'
-```
-
-Test HTTPS connectivity to TrueNAS:
-
-```text
-curl -vkI https://YOUR-TRUENAS-IP/
-```
-
-`-k` is only for this manual connectivity test when the TrueNAS certificate is self-signed or otherwise not trusted by the local certificate store. Do not switch the Homepage widget back to HTTP to work around a certificate problem.
-
-Verify the protected environment file without displaying the secret:
-
-```text
-sudo stat -c '%A %a %U:%G %n' /etc/homepage/homepage.env
-```
-
-Check whether the running Homepage process has the variable without printing the key:
-
-```text
-pid=$(systemctl show -p MainPID --value homepage.service)
-
-sudo tr '\0' '
-' < /proc/$pid/environ \
-  | awk '/^HOMEPAGE_VAR_TRUENAS_KEY=/{sub(/^[^=]*=/,""); print "Loaded key length:", length($0)}'
-```
-
-Do not paste the API key into shell output, logs, screenshots, GitHub issues, or this repository.
-
----
-## 20. Example Full services.yaml Structure
-
-This structure matches the final `settings.yaml` layout groups and uses the secure TrueNAS API configuration:
+My Proxmox service widget uses a dedicated read-only API token with `PVEAuditor` permissions. I retain the widget under the System group in `services.yaml`, alongside the other service integrations. The following is a redacted example of my original service layout, updated for the read-only TrueNAS widget. I keep real credentials out of Git.
 
 ```yaml
 - System:
@@ -1146,6 +412,7 @@ This structure matches the final `settings.yaml` layout groups and uses the secu
           version: 2
           key: "{{HOMEPAGE_VAR_TRUENAS_KEY}}"
           enablePools: true
+          nasType: scale
 
     - Alma Management:
         icon: almalinux.png
@@ -1181,226 +448,29 @@ This structure matches the final `settings.yaml` layout groups and uses the secu
         description: DNS and domain dashboard
 ```
 
-> [!CAUTION]
-> `YOUR_TOKEN_SECRET` is only a placeholder in this documentation. Never commit a real Proxmox token secret or TrueNAS API key to the repository.
+My top-level information widgets include date/time and weather; service-specific widgets remain in `services.yaml`.
 
----
-## 21. Optional Cloudflare Tunnel Setup
+I edit the copied configuration directly and restart the Compose service when needed:
 
-If exposing Homepage through the existing Ubuntu Cloudflare tunnel, add a public hostname:
-
-```text
-homepage.zaman-labs.dev
+```bash
+sudo vim /opt/homepage-docker/app/config/services.yaml
+sudo docker compose --project-directory /opt/homepage-docker/app restart homepage
 ```
 
-Point it to:
+## 13. Current security posture
 
-```text
-http://YOUR-FEDORA-VM-IP:3000
-```
+| Control | My implemented state |
+|---|---|
+| Homepage version | v2.9.1, pinned container release |
+| External authentication | Cloudflare Access restricted to my authorized identity |
+| TrueNAS API key | Dedicated read-only, expiring key; previous administrator key revoked |
+| Application isolation | Docker Compose, dedicated UID/GID, no privileged mode |
+| Privilege escalation | `no-new-privileges:true` |
+| Docker socket | Not mounted |
+| Configuration | Preserved in persistent bind mounts |
+| Original native service | Disabled; original installation retained |
+| Uptime Kuma | Unchanged |
 
-Then update Homepage allowed hosts in the Fedora systemd service:
+I consider HSH-P2-001 remediated. This also addresses the Homepage-specific portions of HSH-P2-013 and HSH-P2-014. Cloudflare Access protects external requests through the tunnel; direct LAN access remains within my existing network trust boundary.
 
-```text
-sudo nano /etc/systemd/system/homepage.service
-```
-
-Update the `Environment` line:
-
-```ini
-Environment=HOMEPAGE_ALLOWED_HOSTS=YOUR-FEDORA-VM-IP:3000,homepage.zaman-labs.dev,localhost:3000,127.0.0.1:3000
-```
-
-Keep the protected environment file line:
-
-```ini
-EnvironmentFile=/etc/homepage/homepage.env
-```
-
-Reload and restart:
-
-```text
-sudo systemctl daemon-reload
-sudo systemctl restart homepage.service
-```
-
-Security note:
-
-Homepage should be protected if exposed publicly. Use Cloudflare Access policy or another authentication layer.
-
----
-## 22. Useful Commands
-
-Restart Homepage:
-
-```text
-sudo systemctl restart homepage.service
-```
-
-Start Homepage:
-
-```text
-sudo systemctl start homepage.service
-```
-
-Stop Homepage:
-
-```text
-sudo systemctl stop homepage.service
-```
-
-Check status:
-
-```text
-systemctl status homepage.service --no-pager
-```
-
-Check whether Homepage is active:
-
-```text
-systemctl is-active homepage.service
-```
-
-Follow logs:
-
-```text
-journalctl -u homepage.service -f
-```
-
-Show recent logs:
-
-```text
-journalctl -u homepage.service -n 80 --no-pager
-```
-
-Check recent TrueNAS/authentication-related messages:
-
-```text
-sudo journalctl -u homepage.service --since "5 minutes ago" --no-pager \
-  | grep -iE 'truenas|websocket|auth|error'
-```
-
-Verify the environment file permissions:
-
-```text
-sudo stat -c '%A %a %U:%G %n' /etc/homepage/homepage.env
-```
-
-Show the effective systemd unit:
-
-```text
-sudo systemctl cat homepage.service
-```
-
-Update Homepage later:
-
-```text
-cd /opt/homepage/app
-sudo -u homepage git pull
-sudo -u homepage pnpm install
-sudo -u homepage pnpm build
-sudo systemctl restart homepage.service
-```
-
----
-## 23. Final Notes
-
-Homepage is the dashboard/front page.
-Uptime Kuma is still the monitoring tool.
-
-The dashboard now has:
-
-- Dark theme
-- Blue hour background image
-- Background blur
-- Frosted card blur
-- Clean layout sections
-- Removed default bookmarks
-- Optional bookmark icons
-- Proxmox widget for CPU/RAM/VM/LXC info
-- TrueNAS v2 widget for storage/pool information
-- TrueNAS API authentication over HTTPS
-- TrueNAS API secret stored outside `services.yaml`
-- Protected `/etc/homepage/homepage.env` with mode `0600`
-- Weather and date widgets at the top
-- Optional Cloudflare Tunnel access
-
-The current TrueNAS widget security pattern is:
-
-```text
-services.yaml
-    |
-    | key: "{{HOMEPAGE_VAR_TRUENAS_KEY}}"
-    v
-homepage.service
-    |
-    | EnvironmentFile=/etc/homepage/homepage.env
-    v
-HOMEPAGE_VAR_TRUENAS_KEY
-    |
-    v
-Homepage TrueNAS v2 Widget
-    |
-    | HTTPS
-    v
-TrueNAS SCALE
-```
-
-The final `settings.yaml` used:
-
-```yaml
-title: Zaman Labs
-theme: dark
-color: slate
-headerStyle: clean
-statusStyle: dot
-target: _blank
-
-background:
-  image: /images/bluehour.jpg
-  blur: lg
-  opacity: 65
-
-cardBlur: sm
-hideVersion: true
-
-layout:
-  System:
-    style: row
-    columns: 1
-
-  Monitoring:
-    style: row
-    columns: 2
-
-  Entertainment:
-    style: row
-    columns: 2
-
-  Infrastructure:
-    style: row
-    columns: 2
-
-  Network:
-    style: row
-    columns: 3
-
-  Links:
-    style: row
-    columns: 2
-```
-
-### Current resolved TrueNAS state
-
-```text
-Homepage service:            ACTIVE
-TrueNAS widget transport:    HTTPS
-TrueNAS widget version:      2
-Environment secret loading:  WORKING
-TrueNAS authentication:      WORKING
-Recent widget errors:        NONE
-API key in services.yaml:    NO
-Secret file permissions:     0600 root:root
-```
-
-**Result: RESOLVED**
+Related documentation: [system overview](../architecture/system-overview.md), [monitoring stack](prometheus-grafana-monitoring-stack.md), [Uptime Kuma](uptime-kuma.md), and [security hardening](../security/README.md).
