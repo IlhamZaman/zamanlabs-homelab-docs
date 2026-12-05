@@ -22,7 +22,7 @@ I migrated my native Homepage installation from v1.13.2 to v2.9.1 using Docker C
 | Homepage production endpoint | `http://192.168.1.226:3000` |
 | Homepage external endpoint | `https://homepage.zaman-labs.dev` |
 | External authentication | Cloudflare Access |
-| Uptime Kuma | Native service, port `3001` |
+| Uptime Kuma | Native service at the time of this migration, port `3001`; subsequently [migrated to Docker Compose](uptime-kuma.md) |
 | TrueNAS integration | HTTPS, v2 widget, read-only API key |
 
 Homepage is my service portal. Uptime Kuma remains responsible for availability monitoring; Prometheus and Grafana provide metrics and observability.

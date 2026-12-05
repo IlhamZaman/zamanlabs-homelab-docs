@@ -13,7 +13,7 @@ The uploaded files were reorganized as follows. Source wording was preserved whe
 | `STEP 6 Technitium DNS on openSUSE Leap(2).txt` | [`dns/technitium-dns-opensuse-leap.md`](../dns/technitium-dns-opensuse-leap.md) | Included and converted to Markdown |
 | `STEP 7 Jellyfin Debian 13.4 VM Setup(2).txt` | [`media/jellyfin-debian-vm.md`](../media/jellyfin-debian-vm.md) | Included and converted to Markdown |
 | `STEP 8 Proxmox Backups on TrueNAS NFS(2).txt` | [`proxmox/proxmox-backups-to-truenas-nfs.md`](../proxmox/proxmox-backups-to-truenas-nfs.md) | Included and converted to Markdown |
-| `STEP 9 Kuma Monitoring(2).txt` | [`monitoring/uptime-kuma.md`](../monitoring/uptime-kuma.md) | Included and converted to Markdown |
+| `STEP 9 Kuma Monitoring(2).txt` | [`monitoring/uptime-kuma.md`](../monitoring/uptime-kuma.md) | Superseded by the December 5, 2026 completed Docker migration record; original native implementation retained in Git history |
 | `STEP 10 Homepage Dashboard Setup(2).txt` | [`monitoring/homepage-dashboard.md`](../monitoring/homepage-dashboard.md) | Included and converted to Markdown |
 | `STEP 11 Ansible Maintenance Automation(3).txt` | [`automation/ansible/`](../automation/ansible/) | Excluded because the live GitHub repository is newer |
 | `STEP 12 Full Monitoring Stack Prometheus Grafana TrueNAS Proxmox Homepage(2).txt` | [`monitoring/prometheus-grafana-monitoring-stack.md`](../monitoring/prometheus-grafana-monitoring-stack.md) | Included and converted to Markdown |

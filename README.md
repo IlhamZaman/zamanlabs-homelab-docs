@@ -19,7 +19,7 @@ flowchart TD
     GW[Ubuntu Gateway VM<br/>Nginx and cloudflared]
     TN[TrueNAS SCALE VM<br/>HBA Passthrough and RAIDZ3]
     MON[Monitoring LXC<br/>Prometheus and Grafana]
-    DASH[Fedora Dashboard VM<br/>Uptime Kuma and Docker Homepage]
+    DASH[Fedora Dashboard VM<br/>Docker Compose: Uptime Kuma and Homepage]
     DNS[openSUSE VM<br/>Technitium DNS]
     JFMAIN[VM 240<br/>jellyfin-main<br/>K3s + etcd + Jellyfin primary]
     JFFAIL[VM 243<br/>jellyfin-failover<br/>K3s + etcd + Jellyfin failover]
@@ -110,6 +110,10 @@ On **December 5, 2026**, I migrated my native Homepage installation on **VMID 22
 ## December 2026 TrueNAS Security Update
 
 On **December 5, 2026**, I upgraded TrueNAS on **VMID 253 / `192.168.1.253`** from `25.10.7` to `25.10.8` and confirmed that my infrastructure was working properly afterward. This completed HSH-P2-002 of my Zaman Labs Security Hardening Audit: Phase II, bringing my remediation progress to **2 of 18 findings**. See my [TrueNAS security update record](storage/truenas-25-10-8-security-update.md).
+
+## December 2026 Uptime Kuma Security Hardening
+
+On **December 5, 2026**, I migrated Uptime Kuma on **VMID 226 / `192.168.1.226`** from native PM2 (`2.3.2`) to Docker Compose (`2.5.13-rootless`) under `/opt/uptime-kuma-docker/app`. I preserved my monitoring data, backed up both native SQLite directories, restricted service privileges and retained the existing Cloudflare Access endpoint. This addressed the software and excessive-privilege portions of HSH-P2-007, bringing my Phase II remediation tracker to **3 of 18 findings**. See my [Uptime Kuma migration record](monitoring/uptime-kuma.md).
 
 ## Current Ansible Source of Truth
 

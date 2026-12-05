@@ -1,6 +1,6 @@
 # Monitoring
 
-- [Uptime Kuma](uptime-kuma.md)
+- [My Uptime Kuma Docker migration and security hardening](uptime-kuma.md)
 - [My Homepage dashboard and Docker migration](homepage-dashboard.md)
 - [Prometheus and Grafana monitoring stack](prometheus-grafana-monitoring-stack.md)
 - [My Gitea monitoring integration](../applications/gitea/gitea-rocky-linux-docker-cloudflare-tunnel.md#16-install-node-exporter-on-rocky-linux)
