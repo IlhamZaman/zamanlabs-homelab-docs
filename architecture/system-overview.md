@@ -24,6 +24,8 @@ The Cloudflare Tunnel remains the access path for intended internal or administr
 
 I also publish Gitea (`git.zaman-labs.dev`) through the existing dashboard-managed Ubuntu Gateway tunnel. The connector forwards HTTP traffic directly to `192.168.1.229:3000`; LAN clients can reach that origin independently. See [Gitea deployment](../applications/gitea/gitea-rocky-linux-docker-cloudflare-tunnel.md).
 
+On December 7, 2026, I enabled Proxmox NIC-level firewall enforcement for Gitea VM 229 on IPv4 and IPv6, verified the effective inbound and outbound firewall attachments, and confirmed SSH access from Alma-MGMT and HTTP availability. I retained the existing LAN policy. See my [HSH-P2-008 remediation record](../proxmox/proxmox-and-vm-firewall-configuration.md#december-2026-gitea-nic-firewall-enforcement-hsh-p2-008).
+
 Alma-MGMT remote SSH uses its own Cloudflare Zero Trust/WARP private-network path and still requires normal OpenSSH public-key authentication at the VM.
 
 ## Monitoring Plane

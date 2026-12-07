@@ -115,6 +115,10 @@ On **December 5, 2026**, I upgraded TrueNAS on **VMID 253 / `192.168.1.253`** fr
 
 On **December 5, 2026**, I migrated Uptime Kuma on **VMID 226 / `192.168.1.226`** from native PM2 (`2.3.2`) to Docker Compose (`2.5.13-rootless`) under `/opt/uptime-kuma-docker/app`. I preserved my monitoring data, backed up both native SQLite directories, restricted service privileges and retained the existing Cloudflare Access endpoint. This addressed the software and excessive-privilege portions of HSH-P2-007, bringing my Phase II remediation tracker to **3 of 18 findings**. See my [Uptime Kuma migration record](monitoring/uptime-kuma.md).
 
+## December 2026 Gitea Firewall Hardening
+
+On **December 7, 2026**, I enabled Proxmox NIC-level firewall enforcement on **VMID 229 / `192.168.1.229` (`rocky-gitea`)** for both IPv4 and IPv6. I verified inbound and outbound firewall attachment, successful SSH access from Alma-MGMT, and an HTTP `200` response from Gitea. I preserved the existing LAN policy and completed the change without service restarts or a VM reboot. This remediated HSH-P2-008, bringing my Phase II remediation tracker to **4 of 18 findings**. See my [Gitea firewall remediation record](proxmox/proxmox-and-vm-firewall-configuration.md#december-2026-gitea-nic-firewall-enforcement-hsh-p2-008).
+
 ## Current Ansible Source of Truth
 
 The old STEP 11 notes are not included. The current automation documentation is based on the live [`IlhamZaman/ansible-homelab-automation`](https://github.com/IlhamZaman/ansible-homelab-automation) repository as reviewed on **September 29, 2026**.

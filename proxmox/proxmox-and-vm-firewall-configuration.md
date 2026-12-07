@@ -772,6 +772,34 @@ Public Proxmox GUI or SSH port forwards
 
 After the baseline has operated successfully, SSH can be narrowed to Alma-MGMT (`192.168.1.252/32`) and selected administrator devices. Do that as a separate change with its own testing and rollback plan.
 
+## December 2026 Gitea NIC firewall enforcement (HSH-P2-008)
+
+On **December 7, 2026**, I addressed HSH-P2-008 from my Zaman Labs Security Hardening Audit: Phase II by enabling Proxmox NIC-level firewall enforcement for `rocky-gitea` (VMID `229`, `192.168.1.229`). This was a targeted hypervisor-side change to the existing network interface, not a redeployment of the firewall baseline above.
+
+### Implementation
+
+I enabled firewall enforcement on VM 229's existing `net0` interface, resulting in `firewall=1`. I preserved the existing `+dc/lan` broad LAN rule without modification.
+
+### Validation
+
+I verified the effective firewall attachments and confirmed that the existing management and application paths remained operational:
+
+| Check | Verified result |
+|---|---|
+| VM 229 `net0` | `firewall=1` |
+| Inbound firewall map | `tap229i0` attached to `vm-map-in` |
+| Outbound firewall map | `tap229i0` attached to `vm-map-out` |
+| IP families | IPv4 and IPv6 enforcement active |
+| LAN policy | Existing `+dc/lan` rule unchanged |
+| Management access | Fresh SSH connection from Alma-MGMT as `izaman` succeeded |
+| Application access | `http://192.168.1.229:3000/` returned HTTP `200` |
+
+I completed this change without rebooting the VM, restarting services, modifying the guest firewall, or changing other configuration. The Gitea service remained accessible.
+
+**Status: Remediated (HSH-P2-008).** This record establishes NIC-level enforcement, not independent verification of upstream IPv6 ingress filtering or external reachability. LAN microsegmentation remains a separate security objective.
+
+See my [Gitea deployment record](../applications/gitea/gitea-rocky-linux-docker-cloudflare-tunnel.md) for the application and monitoring configuration.
+
 ## References
 
 - Proxmox VE Firewall documentation: <https://pve.proxmox.com/pve-docs/chapter-pve-firewall.html>

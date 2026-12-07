@@ -542,13 +542,22 @@ count by (__name__) ({job="gitea"})
 
 My Gitea deployment now has availability checks through Uptime Kuma, a Homepage entry, host and application metrics in Prometheus, and a dedicated Grafana dashboard. I retained the existing Cloudflare Tunnel and DNS configuration.
 
-## 20. Final deployment state
+## 20. Proxmox NIC firewall enforcement (December 2026)
+
+On **December 7, 2026**, I enabled Proxmox firewall enforcement on VM 229's `net0` interface (`firewall=1`) to remediate HSH-P2-008. I verified that `tap229i0` was attached to both effective firewall maps (`vm-map-in` and `vm-map-out`), with enforcement active for IPv4 and IPv6.
+
+I preserved the existing `+dc/lan` rule and validated a fresh Alma-MGMT SSH connection as `izaman` and an HTTP `200` response from `http://192.168.1.229:3000/`. No reboot, service restart, guest firewall modification, or other configuration change was required.
+
+My [Proxmox firewall remediation record](../../proxmox/proxmox-and-vm-firewall-configuration.md#december-2026-gitea-nic-firewall-enforcement-hsh-p2-008) contains the complete validation results and scope. External IPv6 reachability and LAN microsegmentation are separate from this NIC-level enforcement change.
+
+## 21. Final deployment state
 
 | Component | Result |
 |---|---|
 | Docker and Compose | Installed and operational |
 | Docker group | Administrative user can run Docker without `sudo` |
 | Gitea container | Running with persistent storage |
+| Proxmox NIC firewall | Enabled on `net0`; IPv4 and IPv6 enforcement verified |
 | Local web UI | Available at `http://192.168.1.229:3000` |
 | Remote web UI | Available at `https://git.zaman-labs.dev` |
 | Cloudflare published application | Existing Ubuntu Gateway tunnel |
