@@ -8,6 +8,9 @@ Source wording and technical details were preserved as closely as possible.
 
 # STEP 13 Full Monitoring Stack: Prometheus, Grafana, Proxmox, TrueNAS, and Homepage
 
+> [!NOTE]
+> December 7, 2026: I upgraded my native Prometheus installation on Monitoring LXC 224 to 3.13.6. The existing configuration, TSDB storage and Grafana integration were retained. See my [HSH-P2-012 Prometheus upgrade record](../security/application-and-kernel-security-updates.md#b-prometheus-monitoring-lxc-224) for checksum verification, binary replacement and acceptance checks.
+
 Final architecture
 
 ```text

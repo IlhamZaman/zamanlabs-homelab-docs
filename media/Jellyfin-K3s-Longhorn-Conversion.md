@@ -5,6 +5,9 @@
 >
 > The deployment order in this document matters. Build the **three-server K3s/etcd cluster first**, verify quorum, and only then install Longhorn and migrate Jellyfin.
 
+> [!NOTE]
+> December 7, 2026 security baseline (HSH-P2-009): I hardened the existing three-server cluster with root-only kubeconfigs and AES-CBC Secrets encryption. For a new cluster, the installation examples below now enable encryption on every server from the outset; use `sudo k3s kubectl` for authorized administration. These are updated rebuild examples, not a claim that I reinstalled the live cluster. For the successful in-place migration, see my [K3s hardening record](../security/k3s-credentials-and-secrets-hardening.md).
+
 > [!CAUTION]
 > This is **active-passive Jellyfin HA**, not active-active Jellyfin. Exactly one Jellyfin pod runs at a time. Do not scale the Deployment above `1` replica.
 
@@ -771,7 +774,9 @@ curl -sfL https://get.k3s.io | sudo env \
     --node-name jellyfin-failover \
     --node-ip 192.168.1.243 \
     --advertise-address 192.168.1.243 \
-    --write-kubeconfig-mode 0644 \
+    --write-kubeconfig-mode 0600 \
+    --secrets-encryption \
+    --secrets-encryption-provider aescbc \
     --disable traefik \
     --disable servicelb
 ```
@@ -780,7 +785,7 @@ Verify:
 
 ```bash
 sudo systemctl status k3s --no-pager
-kubectl get nodes -o wide
+sudo k3s kubectl get nodes -o wide
 ```
 
 Expected role:
@@ -820,7 +825,9 @@ curl -sfL https://get.k3s.io | sudo env \
     --node-name jellyfin-k3s-control-plane \
     --node-ip 192.168.1.244 \
     --advertise-address 192.168.1.244 \
-    --write-kubeconfig-mode 0644 \
+    --write-kubeconfig-mode 0600 \
+    --secrets-encryption \
+    --secrets-encryption-provider aescbc \
     --disable traefik \
     --disable servicelb \
     --node-taint 'dedicated=control-plane:NoSchedule'
@@ -835,7 +842,7 @@ unset K3S_TOKEN
 Verify on `.243`:
 
 ```bash
-kubectl get nodes -o wide
+sudo k3s kubectl get nodes -o wide
 ```
 
 You should now see `.243` and `.244` as `control-plane,etcd`.
@@ -863,7 +870,9 @@ curl -sfL https://get.k3s.io | sudo env \
     --node-name jellyfin-main \
     --node-ip 192.168.1.240 \
     --advertise-address 192.168.1.240 \
-    --write-kubeconfig-mode 0644 \
+    --write-kubeconfig-mode 0600 \
+    --secrets-encryption \
+    --secrets-encryption-provider aescbc \
     --disable traefik \
     --disable servicelb
 ```
@@ -879,7 +888,7 @@ unset K3S_TOKEN
 From any K3s server:
 
 ```bash
-kubectl get nodes -o wide
+sudo k3s kubectl get nodes -o wide
 ```
 
 Do not continue until the output is equivalent to:
@@ -893,6 +902,15 @@ jellyfin-k3s-control-plane   Ready    control-plane,etcd   192.168.1.244
 
 Modern K3s may omit the deprecated `master` role label. `control-plane,etcd` is correct.
 
+For the hardened rebuild baseline, verify on **each of VM 243, VM 244 and VM 240** before installing Longhorn:
+
+```bash
+sudo stat -c '%a %U:%G %n' /etc/rancher/k3s/k3s.yaml
+sudo k3s secrets-encrypt status
+```
+
+Require root-owned mode `0600`, encryption enabled with the AES-CBC provider and consistent server hashes. A freshly encrypted cluster need not report `reencrypt_finished` until a key rotation has been performed. Do not repeat the in-place enable procedure on an already encrypted cluster.
+
 ---
 
 ## 12. Label the Jellyfin Nodes and Protect `.244`
@@ -900,7 +918,7 @@ Modern K3s may omit the deprecated `master` role label. `control-plane,etcd` is 
 Label `.240` as the preferred Jellyfin node:
 
 ```bash
-kubectl label node jellyfin-main \
+sudo k3s kubectl label node jellyfin-main \
   jellyfin-capable=true \
   jellyfin-role=primary \
   --overwrite
@@ -909,7 +927,7 @@ kubectl label node jellyfin-main \
 Label `.243` as the failover Jellyfin node:
 
 ```bash
-kubectl label node jellyfin-failover \
+sudo k3s kubectl label node jellyfin-failover \
   jellyfin-capable=true \
   jellyfin-role=failover \
   --overwrite
@@ -918,7 +936,7 @@ kubectl label node jellyfin-failover \
 Optionally label `.244` descriptively:
 
 ```bash
-kubectl label node jellyfin-k3s-control-plane \
+sudo k3s kubectl label node jellyfin-k3s-control-plane \
   jellyfin-role=control-plane-only \
   --overwrite
 ```
@@ -928,7 +946,7 @@ Never add `jellyfin-capable=true` to `.244`.
 Verify the `.244` taint created during installation:
 
 ```bash
-kubectl describe node jellyfin-k3s-control-plane | grep -A2 '^Taints:'
+sudo k3s kubectl describe node jellyfin-k3s-control-plane | grep -A2 '^Taints:'
 ```
 
 Expected:
@@ -940,7 +958,7 @@ dedicated=control-plane:NoSchedule
 Verify labels:
 
 ```bash
-kubectl get nodes --show-labels
+sudo k3s kubectl get nodes --show-labels
 ```
 
 ---
@@ -965,7 +983,7 @@ sudo systemctl stop k3s
 From `.243` or `.240`:
 
 ```bash
-kubectl get nodes
+sudo k3s kubectl get nodes
 ```
 
 The API must remain usable because `.240 + .243` still provide `2/3` etcd quorum.
@@ -987,14 +1005,14 @@ Only then continue.
 Install Longhorn once from any K3s server, for example `.243`:
 
 ```bash
-kubectl apply -f \
+sudo k3s kubectl apply -f \
   https://raw.githubusercontent.com/longhorn/longhorn/v1.13.0/deploy/longhorn.yaml
 ```
 
 Watch startup:
 
 ```bash
-kubectl -n longhorn-system get pods -o wide -w
+sudo k3s kubectl -n longhorn-system get pods -o wide -w
 ```
 
 Wait until the Longhorn pods settle into `Running` state.
@@ -1004,7 +1022,7 @@ The validated deployment had Longhorn components on `.240` and `.243`, not `.244
 Check:
 
 ```bash
-kubectl -n longhorn-system get pods -o wide
+sudo k3s kubectl -n longhorn-system get pods -o wide
 ```
 
 There should be no Longhorn instance-manager or engine-image workload on `.244`.
@@ -1014,7 +1032,7 @@ There should be no Longhorn instance-manager or engine-image workload on `.244`.
 Check whether Longhorn created a node CR:
 
 ```bash
-kubectl -n longhorn-system get node.longhorn.io jellyfin-k3s-control-plane
+sudo k3s kubectl -n longhorn-system get node.longhorn.io jellyfin-k3s-control-plane
 ```
 
 If it does not exist, leave it alone.
@@ -1022,7 +1040,7 @@ If it does not exist, leave it alone.
 If it exists, explicitly disable scheduling:
 
 ```bash
-kubectl -n longhorn-system patch \
+sudo k3s kubectl -n longhorn-system patch \
   node.longhorn.io jellyfin-k3s-control-plane \
   --type=merge \
   -p '{"spec":{"allowScheduling":false}}'
@@ -1031,7 +1049,7 @@ kubectl -n longhorn-system patch \
 Verify if applicable:
 
 ```bash
-kubectl -n longhorn-system get \
+sudo k3s kubectl -n longhorn-system get \
   node.longhorn.io jellyfin-k3s-control-plane \
   -o jsonpath='{.spec.allowScheduling}{"\n"}'
 ```
@@ -1051,7 +1069,7 @@ The default Longhorn behavior can leave a Deployment pod stuck `Terminating` on 
 Set the tested policy:
 
 ```bash
-kubectl -n longhorn-system patch \
+sudo k3s kubectl -n longhorn-system patch \
   settings.longhorn.io node-down-pod-deletion-policy \
   --type=merge \
   -p '{"value":"delete-deployment-pod"}'
@@ -1060,7 +1078,7 @@ kubectl -n longhorn-system patch \
 Verify:
 
 ```bash
-kubectl -n longhorn-system get \
+sudo k3s kubectl -n longhorn-system get \
   settings.longhorn.io node-down-pod-deletion-policy \
   -o jsonpath='{.value}{"\n"}'
 ```
@@ -1080,7 +1098,7 @@ This setting must be re-applied after a full Longhorn reinstall.
 Create the exact StorageClass used by Jellyfin:
 
 ```bash
-cat <<'EOF_STORAGECLASS' | kubectl apply -f -
+cat <<'EOF_STORAGECLASS' | sudo k3s kubectl apply -f -
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
@@ -1100,7 +1118,7 @@ EOF_STORAGECLASS
 Verify:
 
 ```bash
-kubectl get storageclass
+sudo k3s kubectl get storageclass
 ```
 
 It is acceptable if both `local-path` and the default Longhorn class are also marked default. Jellyfin explicitly specifies `longhorn-2replica-retain`, so it does not rely on the cluster default.
@@ -1112,7 +1130,7 @@ It is acceptable if both `local-path` and the default Longhorn class are also ma
 Create the namespace:
 
 ```bash
-kubectl create namespace media
+sudo k3s kubectl create namespace media
 ```
 
 If it already exists, `AlreadyExists` is harmless.
@@ -1120,7 +1138,7 @@ If it already exists, `AlreadyExists` is harmless.
 Create the 30 GiB state claim:
 
 ```bash
-cat <<'EOF_PVC' | kubectl apply -f -
+cat <<'EOF_PVC' | sudo k3s kubectl apply -f -
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -1139,7 +1157,7 @@ EOF_PVC
 Watch:
 
 ```bash
-kubectl -n media get pvc jellyfin-state -w
+sudo k3s kubectl -n media get pvc jellyfin-state -w
 ```
 
 Wait for:
@@ -1151,14 +1169,14 @@ STATUS = Bound
 Capture the Longhorn volume ID:
 
 ```bash
-VOL=$(kubectl -n media get pvc jellyfin-state -o jsonpath='{.spec.volumeName}')
+VOL=$(sudo k3s kubectl -n media get pvc jellyfin-state -o jsonpath='{.spec.volumeName}')
 echo "$VOL"
 ```
 
 Check replicas:
 
 ```bash
-kubectl -n longhorn-system get replicas.longhorn.io -o wide | grep "$VOL"
+sudo k3s kubectl -n longhorn-system get replicas.longhorn.io -o wide | grep "$VOL"
 ```
 
 For a fresh detached volume, replicas may be `stopped` and robustness may show `unknown`. That is normal.
@@ -1229,7 +1247,7 @@ Do not uninstall Jellyfin packages.
 Submit the Job from any K3s server. The `nodeSelector` forces the actual copy to execute on `.240`, where the native directories exist.
 
 ```bash
-cat <<'EOF_MIGRATION' | kubectl apply -f -
+cat <<'EOF_MIGRATION' | sudo k3s kubectl apply -f -
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -1328,7 +1346,7 @@ EOF_MIGRATION
 Watch placement:
 
 ```bash
-kubectl -n media get pods -l job-name=jellyfin-migrate -o wide -w
+sudo k3s kubectl -n media get pods -l job-name=jellyfin-migrate -o wide -w
 ```
 
 The Job must run on:
@@ -1340,7 +1358,7 @@ jellyfin-main
 Follow logs:
 
 ```bash
-kubectl -n media logs -f job/jellyfin-migrate
+sudo k3s kubectl -n media logs -f job/jellyfin-migrate
 ```
 
 The end must include:
@@ -1352,7 +1370,7 @@ Migration complete.
 Check Job completion:
 
 ```bash
-kubectl -n media get job jellyfin-migrate
+sudo k3s kubectl -n media get job jellyfin-migrate
 ```
 
 Expected:
@@ -1364,7 +1382,7 @@ COMPLETIONS = 1/1
 Delete the completed Job:
 
 ```bash
-kubectl -n media delete job jellyfin-migrate
+sudo k3s kubectl -n media delete job jellyfin-migrate
 ```
 
 Deleting the Job does not delete the PVC.
@@ -1379,7 +1397,7 @@ Deleting the Job does not delete the PVC.
 Create a one-shot verification pod:
 
 ```bash
-cat <<'EOF_CHECK' | kubectl apply -f -
+cat <<'EOF_CHECK' | sudo k3s kubectl apply -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1440,7 +1458,7 @@ EOF_CHECK
 Watch:
 
 ```bash
-kubectl -n media get pod jellyfin-state-check -w
+sudo k3s kubectl -n media get pod jellyfin-state-check -w
 ```
 
 A successful one-shot pod ends as:
@@ -1455,7 +1473,7 @@ STATUS Completed
 Read the output:
 
 ```bash
-kubectl -n media logs jellyfin-state-check
+sudo k3s kubectl -n media logs jellyfin-state-check
 ```
 
 The validated migration showed approximately:
@@ -1477,7 +1495,7 @@ Ownership samples must be:
 Delete the check pod:
 
 ```bash
-kubectl -n media delete pod jellyfin-state-check
+sudo k3s kubectl -n media delete pod jellyfin-state-check
 ```
 
 ---
@@ -1511,7 +1529,7 @@ media safety init container           verify-media-mount
 Apply:
 
 ```bash
-cat <<'EOF_JELLYFIN' | kubectl apply -f -
+cat <<'EOF_JELLYFIN' | sudo k3s kubectl apply -f -
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -1702,7 +1720,7 @@ EOF_JELLYFIN
 ### 22.1 Verify the quick-transfer settings
 
 ```bash
-kubectl -n media get deployment jellyfin \
+sudo k3s kubectl -n media get deployment jellyfin \
   -o jsonpath='{.spec.template.spec.terminationGracePeriodSeconds}{"\n"}'
 ```
 
@@ -1713,7 +1731,7 @@ Expected:
 ```
 
 ```bash
-kubectl -n media get deployment jellyfin \
+sudo k3s kubectl -n media get deployment jellyfin \
   -o jsonpath='{.spec.template.spec.containers[0].startupProbe.periodSeconds}{"\n"}'
 ```
 
@@ -1724,7 +1742,7 @@ Expected:
 ```
 
 ```bash
-kubectl -n media get deployment jellyfin \
+sudo k3s kubectl -n media get deployment jellyfin \
   -o jsonpath='{.spec.template.spec.containers[0].readinessProbe.initialDelaySeconds}{" "}{.spec.template.spec.containers[0].readinessProbe.periodSeconds}{"\n"}'
 ```
 
@@ -1735,7 +1753,7 @@ Expected:
 ```
 
 ```bash
-kubectl -n media get deployment jellyfin \
+sudo k3s kubectl -n media get deployment jellyfin \
   -o jsonpath='{range .spec.template.spec.tolerations[*]}{.key}{" = "}{.tolerationSeconds}{"s\n"}{end}'
 ```
 
@@ -1747,7 +1765,7 @@ node.kubernetes.io/unreachable = 5s
 ```
 
 ```bash
-kubectl -n media get deployment jellyfin \
+sudo k3s kubectl -n media get deployment jellyfin \
   -o jsonpath='{range .spec.template.spec.initContainers[*]}{.name}{"\n"}{end}'
 ```
 
@@ -1764,7 +1782,7 @@ verify-media-mount
 Watch the pod:
 
 ```bash
-kubectl -n media get pods -o wide -w
+sudo k3s kubectl -n media get pods -o wide -w
 ```
 
 The preferred node is `.240`, so the target is:
@@ -1778,13 +1796,13 @@ NODE jellyfin-main
 Capture the volume ID if needed:
 
 ```bash
-VOL=$(kubectl -n media get pvc jellyfin-state -o jsonpath='{.spec.volumeName}')
+VOL=$(sudo k3s kubectl -n media get pvc jellyfin-state -o jsonpath='{.spec.volumeName}')
 ```
 
 Check Longhorn:
 
 ```bash
-kubectl -n longhorn-system get volumes.longhorn.io "$VOL" \
+sudo k3s kubectl -n longhorn-system get volumes.longhorn.io "$VOL" \
   -o custom-columns='STATE:.status.state,NODE:.status.currentNodeID,ROBUSTNESS:.status.robustness'
 ```
 
@@ -1927,19 +1945,19 @@ findmnt -t cifs /media/Network
 Cordon `.240`:
 
 ```bash
-kubectl cordon jellyfin-main
+sudo k3s kubectl cordon jellyfin-main
 ```
 
 Watch the workload:
 
 ```bash
-kubectl -n media get pods -o wide -w
+sudo k3s kubectl -n media get pods -o wide -w
 ```
 
 Delete the active Jellyfin pod:
 
 ```bash
-kubectl -n media delete pod -l app=jellyfin
+sudo k3s kubectl -n media delete pod -l app=jellyfin
 ```
 
 The replacement should schedule to:
@@ -1962,9 +1980,9 @@ Terminating on .240
 Watch Longhorn in another terminal:
 
 ```bash
-VOL=$(kubectl -n media get pvc jellyfin-state -o jsonpath='{.spec.volumeName}')
+VOL=$(sudo k3s kubectl -n media get pvc jellyfin-state -o jsonpath='{.spec.volumeName}')
 
-watch -n 1 "kubectl -n longhorn-system get volumes.longhorn.io $VOL \
+watch -n 1 "sudo k3s kubectl -n longhorn-system get volumes.longhorn.io $VOL \
   -o custom-columns='STATE:.status.state,NODE:.status.currentNodeID,ROBUSTNESS:.status.robustness'"
 ```
 
@@ -1977,7 +1995,7 @@ attached   jellyfin-failover   healthy
 Once Jellyfin is `1/1 Running` on `.243`, return `.240` to scheduling:
 
 ```bash
-kubectl uncordon jellyfin-main
+sudo k3s kubectl uncordon jellyfin-main
 ```
 
 Jellyfin will stay on `.243` because Kubernetes does not move an already-healthy pod simply because a preferred node returned.
@@ -1991,20 +2009,20 @@ The final validated controlled-transfer time was about **27 seconds** after the 
 Make sure `.240` is `Ready` and not cordoned:
 
 ```bash
-kubectl get nodes
+sudo k3s kubectl get nodes
 ```
 
 Make sure Longhorn is healthy before moving the workload:
 
 ```bash
-kubectl -n longhorn-system get volumes.longhorn.io "$VOL" \
+sudo k3s kubectl -n longhorn-system get volumes.longhorn.io "$VOL" \
   -o custom-columns='STATE:.status.state,NODE:.status.currentNodeID,ROBUSTNESS:.status.robustness'
 ```
 
 Then delete the active Jellyfin pod:
 
 ```bash
-kubectl -n media delete pod -l app=jellyfin
+sudo k3s kubectl -n media delete pod -l app=jellyfin
 ```
 
 Because `.240` has the stronger `jellyfin-role=primary` preference, the replacement should schedule to:
@@ -2016,7 +2034,7 @@ jellyfin-main
 Watch:
 
 ```bash
-kubectl -n media get pods -o wide -w
+sudo k3s kubectl -n media get pods -o wide -w
 ```
 
 Final target:
@@ -2072,8 +2090,8 @@ This validates:
 From `.244`:
 
 ```bash
-kubectl get nodes
-kubectl -n media get pods -o wide
+sudo k3s kubectl get nodes
+sudo k3s kubectl -n media get pods -o wide
 ```
 
 Jellyfin should be on `.240`.
@@ -2089,13 +2107,13 @@ attached   jellyfin-main   healthy
 Terminal 1:
 
 ```bash
-kubectl get nodes -w
+sudo k3s kubectl get nodes -w
 ```
 
 Terminal 2:
 
 ```bash
-kubectl -n media get pods -o wide -w
+sudo k3s kubectl -n media get pods -o wide -w
 ```
 
 Terminal 3:
@@ -2114,7 +2132,7 @@ done
 Terminal 4:
 
 ```bash
-watch -n 2 "kubectl -n longhorn-system get volumes.longhorn.io $VOL \
+watch -n 2 "sudo k3s kubectl -n longhorn-system get volumes.longhorn.io $VOL \
   -o custom-columns='STATE:.status.state,NODE:.status.currentNodeID,ROBUSTNESS:.status.robustness'"
 ```
 
@@ -2171,9 +2189,9 @@ This is the mirror-image test and proves `.240 + .244` retain etcd quorum while 
 ### 29.1 Place Jellyfin on `.243`
 
 ```bash
-kubectl cordon jellyfin-main
-kubectl -n media delete pod -l app=jellyfin
-kubectl -n media get pods -o wide -w
+sudo k3s kubectl cordon jellyfin-main
+sudo k3s kubectl -n media delete pod -l app=jellyfin
+sudo k3s kubectl -n media get pods -o wide -w
 ```
 
 Wait for:
@@ -2185,13 +2203,13 @@ Wait for:
 Then make `.240` schedulable again:
 
 ```bash
-kubectl uncordon jellyfin-main
+sudo k3s kubectl uncordon jellyfin-main
 ```
 
 Do not continue until Longhorn is healthy on `.243`:
 
 ```bash
-kubectl -n longhorn-system get volumes.longhorn.io "$VOL" \
+sudo k3s kubectl -n longhorn-system get volumes.longhorn.io "$VOL" \
   -o custom-columns='STATE:.status.state,NODE:.status.currentNodeID,ROBUSTNESS:.status.robustness'
 ```
 
@@ -2268,7 +2286,7 @@ Boot the failed VM in Proxmox.
 Watch:
 
 ```bash
-kubectl get nodes -w
+sudo k3s kubectl get nodes -w
 ```
 
 Wait for it to return `Ready`.
@@ -2276,7 +2294,7 @@ Wait for it to return `Ready`.
 Then watch Longhorn:
 
 ```bash
-watch -n 2 "kubectl -n longhorn-system get volumes.longhorn.io $VOL \
+watch -n 2 "sudo k3s kubectl -n longhorn-system get volumes.longhorn.io $VOL \
   -o custom-columns='STATE:.status.state,NODE:.status.currentNodeID,ROBUSTNESS:.status.robustness'"
 ```
 
@@ -2299,7 +2317,7 @@ Jellyfin stays on the surviving node automatically after the failed node comes b
 To return Jellyfin to preferred `.240` after both nodes and Longhorn are healthy:
 
 ```bash
-kubectl -n media delete pod -l app=jellyfin
+sudo k3s kubectl -n media delete pod -l app=jellyfin
 ```
 
 The replacement should prefer `jellyfin-main`.
@@ -2331,7 +2349,7 @@ Use this after maintenance or any node reboot.
 ### 32.1 K3s quorum
 
 ```bash
-kubectl get nodes -o wide
+sudo k3s kubectl get nodes -o wide
 ```
 
 Healthy baseline:
@@ -2345,7 +2363,7 @@ jellyfin-k3s-control-plane   Ready   control-plane,etcd
 ### 32.2 Jellyfin workload
 
 ```bash
-kubectl -n media get pods -o wide
+sudo k3s kubectl -n media get pods -o wide
 ```
 
 Exactly one Jellyfin pod should be `1/1 Running` on `.240` or `.243`.
@@ -2353,9 +2371,9 @@ Exactly one Jellyfin pod should be `1/1 Running` on `.240` or `.243`.
 ### 32.3 Longhorn volume
 
 ```bash
-VOL=$(kubectl -n media get pvc jellyfin-state -o jsonpath='{.spec.volumeName}')
+VOL=$(sudo k3s kubectl -n media get pvc jellyfin-state -o jsonpath='{.spec.volumeName}')
 
-kubectl -n longhorn-system get volumes.longhorn.io "$VOL" \
+sudo k3s kubectl -n longhorn-system get volumes.longhorn.io "$VOL" \
   -o custom-columns='STATE:.status.state,NODE:.status.currentNodeID,ROBUSTNESS:.status.robustness'
 ```
 
@@ -2370,7 +2388,7 @@ ROBUSTNESS healthy
 ### 32.4 Longhorn policy
 
 ```bash
-kubectl -n longhorn-system get \
+sudo k3s kubectl -n longhorn-system get \
   settings.longhorn.io node-down-pod-deletion-policy \
   -o jsonpath='{.value}{"\n"}'
 ```
@@ -2417,8 +2435,8 @@ Use these exact forms.
 Describe the active Jellyfin pod:
 
 ```bash
-kubectl -n media describe \
-  $(kubectl -n media get pod -l app=jellyfin -o name)
+sudo k3s kubectl -n media describe \
+  $(sudo k3s kubectl -n media get pod -l app=jellyfin -o name)
 ```
 
 Do **not** prepend another `pod` when `-o name` already returns `pod/<name>`.
@@ -2426,33 +2444,33 @@ Do **not** prepend another `pod` when `-o name` already returns `pod/<name>`.
 Check the media init container:
 
 ```bash
-kubectl -n media logs \
-  $(kubectl -n media get pod -l app=jellyfin -o name) \
+sudo k3s kubectl -n media logs \
+  $(sudo k3s kubectl -n media get pod -l app=jellyfin -o name) \
   -c verify-media-mount
 ```
 
 Check Jellyfin logs:
 
 ```bash
-kubectl -n media logs deployment/jellyfin
+sudo k3s kubectl -n media logs deployment/jellyfin
 ```
 
 Watch all Jellyfin pod transitions:
 
 ```bash
-kubectl -n media get pods -o wide -w
+sudo k3s kubectl -n media get pods -o wide -w
 ```
 
 Check Longhorn replicas:
 
 ```bash
-kubectl -n longhorn-system get replicas.longhorn.io -o wide | grep "$VOL"
+sudo k3s kubectl -n longhorn-system get replicas.longhorn.io -o wide | grep "$VOL"
 ```
 
 Check Longhorn volume state:
 
 ```bash
-kubectl -n longhorn-system get volumes.longhorn.io "$VOL" \
+sudo k3s kubectl -n longhorn-system get volumes.longhorn.io "$VOL" \
   -o custom-columns='STATE:.status.state,NODE:.status.currentNodeID,ROBUSTNESS:.status.robustness'
 ```
 
@@ -2519,13 +2537,13 @@ If Kubernetes Jellyfin must be abandoned temporarily, preserve the PVC and stop 
 Scale Kubernetes Jellyfin to zero:
 
 ```bash
-kubectl -n media scale deployment jellyfin --replicas=0
+sudo k3s kubectl -n media scale deployment jellyfin --replicas=0
 ```
 
 Wait until no Jellyfin pod remains:
 
 ```bash
-kubectl -n media get pods
+sudo k3s kubectl -n media get pods
 ```
 
 On `.240`, re-enable native Jellyfin:

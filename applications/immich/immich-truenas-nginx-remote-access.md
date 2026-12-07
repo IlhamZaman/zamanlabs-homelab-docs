@@ -8,6 +8,9 @@ Source wording and technical details were preserved as closely as possible.
 
 # STEP 13 - Immich Home Lab Deployment With TrueNAS Storage
 
+> [!NOTE]
+> December 7, 2026: My production deployment runs Immich v3.4.2 with immutable application image digests and PostgreSQL 17.12. For application upgrades, use my [HSH-P2-012 security update record](../../security/application-and-kernel-security-updates.md#a-immich-vm-208), which preserves the customized database and supporting services. The original installation and generic update instructions below remain historical; pulling mutable tags alone does not update digest-pinned images.
+
 ### Goal
 
 Deploy Immich in the home lab using:

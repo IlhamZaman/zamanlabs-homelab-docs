@@ -45,3 +45,9 @@ On **November 6, 2026**, the eleven guests that existed at the time were renumbe
 As of **November 9, 2026**, the Jellyfin cluster is live: `.240`, `.243`, and `.244` are all K3s `control-plane,etcd` servers. Only `.240` and `.243` are labeled Jellyfin-capable and hold Longhorn storage replicas; `.244` is tainted `dedicated=control-plane:NoSchedule`. Controlled Jellyfin moves between `.240` and `.243` were validated at roughly 27 seconds, and automatic hard-failure recovery was validated in both directions. See [Jellyfin K3s + Longhorn Conversion](../media/Jellyfin-K3s-Longhorn-Conversion.md). In Proxmox's Pool View, the physical `pve` node does not appear in the tree; use Server View for node administration.
 
 For the full before/after mapping, storage safeguards, testing evidence, and pool administration commands, see [Proxmox VMID renumbering and resource pools](../proxmox/vmid-renumbering-and-resource-pools.md).
+
+## December 2026 Security Baseline Updates
+
+On December 7, 2026, I hardened all three Jellyfin K3s servers with root-owned `0600` administrative kubeconfigs and AES-CBC Kubernetes Secrets encryption. The existing embedded-etcd membership, Jellyfin placement and Longhorn replication remain unchanged. Administrative checks use authorized privilege elevation rather than a world-readable kubeconfig. See [HSH-P2-009](../security/k3s-credentials-and-secrets-hardening.md).
+
+I upgraded Immich on VM 208 to v3.4.2 using immutable server and machine-learning image digests, retaining PostgreSQL 17.12 and the existing NFS media library. I upgraded Prometheus on LXC 224 to 3.13.6 without changing its configuration, TSDB path, retention or Grafana integration. My final patch-management assessment reported kernel activation resolved and Dashboard VM 226 clear of pending package updates. See [HSH-P2-012](../security/application-and-kernel-security-updates.md) for confirmed results and remaining evidence limitations.

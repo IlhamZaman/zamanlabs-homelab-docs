@@ -33,3 +33,9 @@ The [Jellyfin K3s + Longhorn Conversion](../media/Jellyfin-K3s-Longhorn-Conversi
 The [Gitea on Rocky Linux with Docker and Cloudflare Tunnel deployment record](../applications/gitea/gitea-rocky-linux-docker-cloudflare-tunnel.md) was authored from the **November 30, 2026 revised deployment guide and completion confirmation**. It documents the completed configuration and validation steps only. Account identifiers and secrets are omitted.
 
 I extended my Gitea deployment record with the November 30, 2026 monitoring configuration and completion confirmation. I included the [working Grafana dashboard JSON](../monitoring/dashboards/gitea-rocky-grafana.json) alongside my monitoring documentation.
+
+## December 2026 security remediation records
+
+I documented [HSH-P2-009](../security/k3s-credentials-and-secrets-hardening.md) from my December 7 guided K3s remediation, the encryption/quorum checkpoint, the Ansible service-check transcript and the confirmed Hermes Agent health checks. The Jellyfin rebuild guide now uses the hardened administrative access and encryption settings for new clusters.
+
+I documented [HSH-P2-012](../security/application-and-kernel-security-updates.md) from the December 7 application-upgrade and kernel-assessment results, the original deployment records and my exact Fedora package update command. Missing application command history and reboot details are represented as reconstructed equivalent procedures rather than verified terminal history. Only the successful remediation path is included.

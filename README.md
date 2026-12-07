@@ -119,6 +119,14 @@ On **December 5, 2026**, I migrated Uptime Kuma on **VMID 226 / `192.168.1.226`*
 
 On **December 7, 2026**, I enabled Proxmox NIC-level firewall enforcement on **VMID 229 / `192.168.1.229` (`rocky-gitea`)** for both IPv4 and IPv6. I verified inbound and outbound firewall attachment, successful SSH access from Alma-MGMT, and an HTTP `200` response from Gitea. I preserved the existing LAN policy and completed the change without service restarts or a VM reboot. This remediated HSH-P2-008, bringing my Phase II remediation tracker to **4 of 18 findings**. See my [Gitea firewall remediation record](proxmox/proxmox-and-vm-firewall-configuration.md#december-2026-gitea-nic-firewall-enforcement-hsh-p2-008).
 
+## December 2026 K3s Credentials and Secrets Hardening
+
+On **December 7, 2026**, I restricted my three-server Jellyfin K3s administrative kubeconfig to root-owned mode `0600` and enabled AES-CBC Secrets encryption at rest. I completed key rotation and re-encryption through two controlled rolling restart rounds while retaining etcd quorum. My final cluster checkpoint showed synchronized encryption hashes and three healthy etcd voters; Ansible and Hermes Agent health checks passed, and Jellyfin and Longhorn remained operational. This remediated HSH-P2-009, bringing my Phase II tracker to **5 of 18 findings**. See my [K3s security remediation record](security/k3s-credentials-and-secrets-hardening.md).
+
+## December 2026 Application and Kernel Security Updates
+
+On **December 7, 2026**, I upgraded Immich on VM 208 from v3.3.3 to v3.4.2 with immutable application image digests, preserving PostgreSQL 17.12 and all 11,358 assets. I upgraded native Prometheus on LXC 224 from 3.11.3 to 3.13.6, validated all 14 alerting rules and confirmed 18/18 scrape targets up. I addressed pending kernel activation through controlled reboots and cleared Fedora advisory `FEDORA-2026-a275b9fb03` on Dashboard VM 226. The final assessment reported HSH-P2-012 remediated, bringing my Phase II tracker to **6 of 18 findings (33.3%)**. See my [application and kernel security update record](security/application-and-kernel-security-updates.md) for the implementation, verified results and evidence boundaries.
+
 ## Current Ansible Source of Truth
 
 The old STEP 11 notes are not included. The current automation documentation is based on the live [`IlhamZaman/ansible-homelab-automation`](https://github.com/IlhamZaman/ansible-homelab-automation) repository as reviewed on **September 29, 2026**.
