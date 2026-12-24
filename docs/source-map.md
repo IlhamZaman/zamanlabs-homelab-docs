@@ -39,3 +39,7 @@ I extended my Gitea deployment record with the November 30, 2026 monitoring conf
 I documented [HSH-P2-009](../security/k3s-credentials-and-secrets-hardening.md) from my December 7 guided K3s remediation, the encryption/quorum checkpoint, the Ansible service-check transcript and the confirmed Hermes Agent health checks. The Jellyfin rebuild guide now uses the hardened administrative access and encryption settings for new clusters.
 
 I documented [HSH-P2-012](../security/application-and-kernel-security-updates.md) from the December 7 application-upgrade and kernel-assessment results, the original deployment records and my exact Fedora package update command. Missing application command history and reboot details are represented as reconstructed equivalent procedures rather than verified terminal history. Only the successful remediation path is included.
+
+## December 2026 Ansible backup remediation
+
+I used my original backup review, the five playbook revisions, the Restic restore tests and my final promotion checks to document [Ansible Configuration Revamp | Phase 1 of 8, Backup Remediation and Encryption](../automation/ansible/phase-1-configuration-backups.md). I kept the September 29 Ansible reference in place. I separated my [one-time Alma-MGMT setup](../management/restic-on-alma-mgmt.md) from the [backup and recovery procedure](../automation/ansible/backup-and-restore.md) I use after promotion.

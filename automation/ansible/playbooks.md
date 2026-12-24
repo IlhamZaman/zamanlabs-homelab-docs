@@ -19,6 +19,8 @@ This list reflects the live repository reviewed on September 29, 2026.
 
 The backup playbook collects selected configuration files into a local `backups/<inventory-hostname>/` structure. Backups can contain sensitive operational data and should stay outside the public documentation repository.
 
+> On **December 24, 2026**, I moved backups outside the project and kept the same playbook name. I documented the change in [Ansible Configuration Revamp, Phase 1](phase-1-configuration-backups.md). I use my [current backup and restore procedure](backup-and-restore.md) for new runs.
+
 ## Updates
 
 - `update-all.yml`

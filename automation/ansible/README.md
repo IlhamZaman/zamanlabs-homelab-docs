@@ -6,6 +6,18 @@
 
 The live repository manages the Proxmox hypervisor, TrueNAS SCALE, the AlmaLinux management VM, Linux VMs, and the monitoring LXC. Its current responsibilities include configuration backups, health and service checks, package updates, reboot reporting, and explicitly confirmed reboots.
 
+## Ansible Configuration Revamp
+
+### Phase 1 of 8 | Backup Remediation and Encryption
+
+On December 24, 2026, I finished testing encrypted backups and restores across all 14 targets. Next I’ll work on how I store credentials and control which jobs can use them.
+
+I kept the September inventory and playbook notes below. I now stage backups outside my Ansible project and verify each encrypted snapshot by restoring it on Alma-MGMT.
+
+- [How I fixed the collection and promoted v5](phase-1-configuration-backups.md)
+- [How I configured Restic and systemd credentials](../../management/restic-on-alma-mgmt.md)
+- [How I run a backup, verify a receipt and restore files](backup-and-restore.md)
+
 ## Control and Access Model
 
 - **Control node:** AlmaLinux 10 Management VM

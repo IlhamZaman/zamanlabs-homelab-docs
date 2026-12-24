@@ -133,6 +133,16 @@ The old STEP 11 notes are not included. The current automation documentation is 
 
 See [automation/ansible](automation/ansible/) for the current inventory groups, playbooks, scripts, safety controls, and configuration model.
 
+## Ansible Configuration Revamp
+
+### Phase 1 of 8 | Backup Remediation and Encryption
+
+On **December 24, 2026**, I finished the first phase of the project. Before changing how I handle credentials, updates and reboots, I wanted to know I could restore every configuration I collected.
+
+I found nine older project archives inside my management backup, moved collection outside the project and tested encrypted restores on Alma-MGMT. My final run covered all 14 targets. I promoted v5 to `playbooks/backup-configs.yml` after the restored files matched.
+
+I kept my September notes above for context. I documented [how I fixed the backups](automation/ansible/phase-1-configuration-backups.md), [how I set up Restic on Alma-MGMT](management/restic-on-alma-mgmt.md) and [how I run a backup or recover files](automation/ansible/backup-and-restore.md).
+
 ## Documentation Rules
 
 - Keep secrets, private keys, API tokens, passwords, `.env` files, Terraform state, and raw backup archives out of Git.
