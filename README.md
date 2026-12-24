@@ -143,6 +143,12 @@ I found nine older project archives inside my management backup, moved collectio
 
 I kept my September notes above for context. I documented [how I fixed the backups](automation/ansible/phase-1-configuration-backups.md), [how I set up Restic on Alma-MGMT](management/restic-on-alma-mgmt.md) and [how I run a backup or recover files](automation/ansible/backup-and-restore.md).
 
+### Phase 2 of 8 | Secrets Management and Credential Isolation
+
+On **December 24, 2026**, I moved the Proxmox widget secret out of Homepage’s service configuration, regenerated it and checked the live metrics. I also changed what my Ansible checks print and tested the results across 11 hosts.
+
+I documented [how I audited credentials and protected task output](automation/ansible/phase-2-secrets.md) and [how I changed the Homepage widget](monitoring/homepage-proxmox-token.md). I’ve completed **2 of 8 phases**. Next I’ll work on maintenance and reboot safeguards.
+
 ## Documentation Rules
 
 - Keep secrets, private keys, API tokens, passwords, `.env` files, Terraform state, and raw backup archives out of Git.

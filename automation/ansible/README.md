@@ -18,6 +18,10 @@ I kept the September inventory and playbook notes below. I now stage backups out
 - [How I configured Restic and systemd credentials](../../management/restic-on-alma-mgmt.md)
 - [How I run a backup, verify a receipt and restore files](backup-and-restore.md)
 
+### Phase 2 of 8 | Secrets Management and Credential Isolation
+
+I finished [my credential review and logging changes](phase-2-secrets.md) on December 24, 2026. I kept Harry on my existing account and deferred Ansible Vault. I documented [how I moved and rotated the Proxmox token](../../monitoring/homepage-proxmox-token.md) alongside my original Homepage notes.
+
 ## Control and Access Model
 
 - **Control node:** AlmaLinux 10 Management VM

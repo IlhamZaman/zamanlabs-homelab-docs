@@ -474,3 +474,7 @@ sudo docker compose --project-directory /opt/homepage-docker/app restart homepag
 I consider HSH-P2-001 remediated. This also addresses the Homepage-specific portions of HSH-P2-013 and HSH-P2-014. Cloudflare Access protects external requests through the tunnel; direct LAN access remains within my existing network trust boundary.
 
 Related documentation: [system overview](../architecture/system-overview.md), [monitoring stack](prometheus-grafana-monitoring-stack.md), [Uptime Kuma](uptime-kuma.md), and [security hardening](../security/README.md).
+
+## 14. December 24, 2026 update
+
+I kept my deployment notes above. I later moved the Proxmox widget credential into a [read-only file mount and rotated the token](homepage-proxmox-token.md). I use that procedure when recovering the widget.

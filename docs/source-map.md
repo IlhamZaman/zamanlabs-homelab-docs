@@ -43,3 +43,7 @@ I documented [HSH-P2-012](../security/application-and-kernel-security-updates.md
 ## December 2026 Ansible backup remediation
 
 I used my original backup review, the five playbook revisions, the Restic restore tests and my final promotion checks to document [Ansible Configuration Revamp | Phase 1 of 8, Backup Remediation and Encryption](../automation/ansible/phase-1-configuration-backups.md). I kept the September 29 Ansible reference in place. I separated my [one-time Alma-MGMT setup](../management/restic-on-alma-mgmt.md) from the [backup and recovery procedure](../automation/ansible/backup-and-restore.md) I use after promotion.
+
+## December 2026 Ansible credential review
+
+I used my project scan, migration helpers, Ansible recaps and dashboard checks to document [Phase 2 of the Ansible Configuration Revamp](../automation/ansible/phase-2-secrets.md). I recorded [my Homepage migration and rotation checks](../monitoring/homepage-proxmox-token.md) separately so I can find them when I restore the dashboard.
