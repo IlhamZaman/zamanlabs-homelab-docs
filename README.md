@@ -135,6 +135,8 @@ See [automation/ansible](automation/ansible/) for the current inventory groups, 
 
 ## Ansible Configuration Revamp
 
+I archived the [13 Python scripts I used in Phases 1 through 3](automation/ansible/scripts/README.md) with notes on what each one changed or checked.
+
 ### Phase 1 of 8 | Backup Remediation and Encryption
 
 On **December 24, 2026**, I finished the first phase of the project. Before changing how I handle credentials, updates and reboots, I wanted to know I could restore every configuration I collected.
@@ -147,7 +149,13 @@ I kept my September notes above for context. I documented [how I fixed the backu
 
 On **December 24, 2026**, I moved the Proxmox widget secret out of Homepage’s service configuration, regenerated it and checked the live metrics. I also changed what my Ansible checks print and tested the results across 11 hosts.
 
-I documented [how I audited credentials and protected task output](automation/ansible/phase-2-secrets.md) and [how I changed the Homepage widget](monitoring/homepage-proxmox-token.md). I’ve completed **2 of 8 phases**. Next I’ll work on maintenance and reboot safeguards.
+I documented [how I audited credentials and protected task output](automation/ansible/phase-2-secrets.md) and [how I changed the Homepage widget](monitoring/homepage-proxmox-token.md). That brought me to **2 of 8 phases** on December 24.
+
+### Phase 3 of 8 | Maintenance and Reboot Safeguards
+
+On **December 27, 2026**, I kept Harry’s Sunday maintenance unattended and added checks that stop updates if I can’t verify host health or restore the current backup. I still approve individual reboots separately. TrueNAS can reboot automatically after an update.
+
+I documented [how I deployed and verified the safeguards](automation/ansible/phase-3-maintenance.md) and [how I read Harry’s weekly report](ai/hogwarts/weekly-maintenance.md). I’ve completed **3 of 8 phases**. Next I’ll work on rolling updates for my three Jellyfin K3s nodes.
 
 ## Documentation Rules
 

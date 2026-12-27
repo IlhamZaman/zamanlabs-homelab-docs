@@ -8,6 +8,8 @@ The live repository manages the Proxmox hypervisor, TrueNAS SCALE, the AlmaLinux
 
 ## Ansible Configuration Revamp
 
+I linked each step to the [Python helpers I used](scripts/README.md). I keep the original TrueNAS attempt separate from the corrected version so I can trace the rollback.
+
 ### Phase 1 of 8 | Backup Remediation and Encryption
 
 On December 24, 2026, I finished testing encrypted backups and restores across all 14 targets. Next I’ll work on how I store credentials and control which jobs can use them.
@@ -21,6 +23,12 @@ I kept the September inventory and playbook notes below. I now stage backups out
 ### Phase 2 of 8 | Secrets Management and Credential Isolation
 
 I finished [my credential review and logging changes](phase-2-secrets.md) on December 24, 2026. I kept Harry on my existing account and deferred Ansible Vault. I documented [how I moved and rotated the Proxmox token](../../monitoring/homepage-proxmox-token.md) alongside my original Homepage notes.
+
+### Phase 3 of 8 | Maintenance and Reboot Safeguards
+
+On December 27, 2026, I [updated both maintenance launchers and the four reboot wrappers](phase-3-maintenance.md). I kept automatic TrueNAS updates and reboots enabled during weekly maintenance. I also changed [how Harry reports a stopped run](../../ai/hogwarts/weekly-maintenance.md).
+
+I kept my September reference below. For the December deployment I use `update-redhat.yml` for kuma-homepage and rocky-gitea. My [current reboot previews](phase-3-maintenance.md#32-how-i-limited-manual-reboots-to-one-host) let me check one alias without restarting it.
 
 ## Control and Access Model
 

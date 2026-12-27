@@ -183,7 +183,7 @@ All 14 hosts finished with `failed=0` and `unreachable=0`. I found `20261224T124
 
 ## 8. I promoted v5 and cleaned up the older copies
 
-I had already emptied the old in-project `backups/` folder. I still had four earlier staging directories, two manual restore tests and my original `ansible.zip` in `~/homelab/` or its backup folder. I stopped other backup and maintenance jobs and ran my one-time promotion script as `izaman` from my home directory.
+I had already emptied the old in-project `backups/` folder. I still had four earlier staging directories, two manual restore tests and my original `ansible.zip` in `~/homelab/` or its backup folder. I stopped other backup and maintenance jobs and ran [my one-time promotion script](scripts/phase-1/finish-phase1.py) as `izaman` from my home directory.
 
 ```bash
 cd ~

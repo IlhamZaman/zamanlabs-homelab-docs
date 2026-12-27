@@ -2,6 +2,8 @@
 
 This list reflects the live repository reviewed on September 29, 2026.
 
+> **December 27, 2026** · I documented [the current update order](phase-3-maintenance.md#35-how-i-aligned-the-update-order) and [the three maintenance checks](phase-3-maintenance.md#36-what-has-to-pass-before-updates-start) separately. I use the full launcher for weekly maintenance because `update-all.yml` alone skips those checks.
+
 ## Health and Baseline
 
 - `baseline-packages.yml`

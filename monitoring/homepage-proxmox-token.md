@@ -22,7 +22,7 @@ My first attempt left `pid` out of the column list. Docker couldn't find the PID
 
 ## 2. I moved the working secret into its own file
 
-I ran my local migration helper in plan mode first. It checked the running Compose project, image, application identity, configuration mount and baseline HTTP response. I confirmed that it found one matching widget before applying the change.
+I ran [phase2-homepage.py](../automation/ansible/scripts/phase-2/phase2-homepage.py) in plan mode first. It checked the running Compose project, image, application identity, configuration mount and baseline HTTP response. I confirmed that it found one matching widget before applying the change.
 
 ```bash
 cd ~
@@ -51,7 +51,7 @@ I recreated only Homepage with the local image. I left Uptime Kuma running. I ch
 
 ## 3. I regenerated the dedicated token
 
-I started my rotation helper on Alma-MGMT and checked the token ID it reported against the Homepage token in Proxmox.
+I started [phase2-rotate.py](../automation/ansible/scripts/phase-2/phase2-rotate.py) on Alma-MGMT and checked the token ID it reported against the Homepage token in Proxmox.
 
 ```bash
 cd ~

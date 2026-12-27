@@ -47,3 +47,9 @@ I used my original backup review, the five playbook revisions, the Restic restor
 ## December 2026 Ansible credential review
 
 I used my project scan, migration helpers, Ansible recaps and dashboard checks to document [Phase 2 of the Ansible Configuration Revamp](../automation/ansible/phase-2-secrets.md). I recorded [my Homepage migration and rotation checks](../monitoring/homepage-proxmox-token.md) separately so I can find them when I restore the dashboard.
+
+## December 2026 Ansible maintenance and reboot safeguards
+
+I used my launcher comparisons, reboot previews, TrueNAS rollback and corrected preview, deployment results and final inventory checks to document [Phase 3 of the Ansible Configuration Revamp](../automation/ansible/phase-3-maintenance.md). I used Harry’s scheduler audit, collector comparisons and 30 synthetic tests for [my weekly maintenance notes](../ai/hogwarts/weekly-maintenance.md). I kept the live weekly run and the first automatic TrueNAS recovery as follow-ups.
+
+I archived [the 13 Python helpers I used for Phases 1 through 3](../automation/ansible/scripts/README.md) alongside the walkthroughs. I kept the superseded TrueNAS script so I can compare the original preview with the corrected one.

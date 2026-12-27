@@ -1,5 +1,9 @@
 # Ansible Helper Scripts
 
+I keep the [Python scripts I used for the Ansible Configuration Revamp](scripts/README.md) separate from the shell commands I use for routine maintenance.
+
+> **December 27, 2026** · I kept the original script notes below. I now use [single-host reboot previews](phase-3-maintenance.md#32-how-i-limited-manual-reboots-to-one-host) and the [guarded maintenance sequence](phase-3-maintenance.md#36-what-has-to-pass-before-updates-start). Running `maintenance` with no arguments still starts the full job.
+
 ## `maintenance.sh`
 
 Current order:

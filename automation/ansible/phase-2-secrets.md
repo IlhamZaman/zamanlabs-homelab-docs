@@ -6,9 +6,11 @@
 
 When I opened an old backup during [Phase 1](phase-1-configuration-backups.md), I could read the Proxmox widget secret in Homepage’s `services.yaml`. Encrypting my backups protected the archive, but every new copy of that file would still contain the secret. I wanted to fix that at the source. I also wanted to know what someone could learn just by reading my Ansible output.
 
-I ran the commands below as `izaman` on Alma-MGMT. The Python files were my local migration helpers. I kept them outside this documentation repository. The two health checks at the end are the commands I still use.
+I ran the commands below as `izaman` on Alma-MGMT. I later archived [the four Python helpers I used](scripts/README.md#phase-2). The two health checks at the end are the commands I still use.
 
 ## 1. I traced the credential back to Homepage
+
+I used [phase2-audit.py](scripts/phase-2/phase2-audit.py) to check the project and the live Homepage configuration without printing credential values.
 
 ```bash
 cd ~
@@ -30,7 +32,7 @@ I limited that finding to the files I scanned. I didn't audit every past Git rev
 
 ## 2. I moved the token before rotating it
 
-I checked the running container’s identity, file permissions and SELinux mode. I then changed the Proxmox widget to read its existing token through a read-only mount. I verified the dashboard before generating a new secret. That gave me a working baseline if authentication failed after rotation.
+I checked the running container’s identity, file permissions and SELinux mode. I used [phase2-homepage.py](scripts/phase-2/phase2-homepage.py) to move the Proxmox widget token into a file I mounted read-only. I verified the dashboard before regenerating the secret in Proxmox and entering it into [phase2-rotate.py](scripts/phase-2/phase2-rotate.py). That gave me a working baseline if authentication failed after rotation.
 
 I recorded the [Compose changes, rotation and recovery checks](../../monitoring/homepage-proxmox-token.md) separately. The detail I care about during a restore is that `services.yaml` now points to a file outside the configuration directory. Restoring the YAML alone won't recreate that credential.
 
@@ -49,7 +51,7 @@ I used `no_log: true` and `diff: false` on the sensitive tasks. I kept the summa
 
 For example, I only count alerts when I get a list. If the parsed response has an unexpected shape, I want to see `UNKNOWN`. A zero would tell me something very different.
 
-I ran my local helper from the project directory, checked the proposed changes and applied them. I then moved the helper back to my home directory.
+I ran [phase2-logging.py](scripts/phase-2/phase2-logging.py) from the project directory, checked the proposed changes and applied them. I then moved the helper back to my home directory.
 
 ```bash
 cd ~/homelab/ansible
