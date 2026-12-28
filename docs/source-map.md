@@ -53,3 +53,9 @@ I used my project scan, migration helpers, Ansible recaps and dashboard checks t
 I used my launcher comparisons, reboot previews, TrueNAS rollback and corrected preview, deployment results and final inventory checks to document [Phase 3 of the Ansible Configuration Revamp](../automation/ansible/phase-3-maintenance.md). I used Harry’s scheduler audit, collector comparisons and 30 synthetic tests for [my weekly maintenance notes](../ai/hogwarts/weekly-maintenance.md). I kept the live weekly run and the first automatic TrueNAS recovery as follow-ups.
 
 I archived [the 13 Python helpers I used for Phases 1 through 3](../automation/ansible/scripts/README.md) alongside the walkthroughs. I kept the superseded TrueNAS script so I can compare the original preview with the corrected one.
+
+## December 2026 Jellyfin K3s maintenance
+
+I used my before-and-after inventory checks, etcd diagnosis, live rehearsals, package index refresh and installation results to document [Phase 4](../automation/ansible/phase-4-rolling-k3s-updates.md). I cross-checked the VM identities with Proxmox and Harry’s inventory review. I based [my maintenance procedure](../automation/ansible/jellyfin-k3s-maintenance.md) on the controller I installed on Alma-MGMT. I recorded the 150 offline tests separately from live recovery.
+
+I kept [eleven Phase 4 Python files](../automation/ansible/scripts/README.md#phase-4). I reproduced the renamed rehearsal with the transformation in `phase4-names.py` and checked the result against its expected SHA-256. I verified the corrected maintenance source against the digest in both the installer and the recovery tests.

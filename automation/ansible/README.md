@@ -30,6 +30,16 @@ On December 27, 2026, I [updated both maintenance launchers and the four reboot 
 
 I kept my September reference below. For the December deployment I use `update-redhat.yml` for kuma-homepage and rocky-gitea. My [current reboot previews](phase-3-maintenance.md#32-how-i-limited-manual-reboots-to-one-host) let me check one alias without restarting it.
 
+### Phase 4 of 8 | Rolling K3s Updates
+
+On December 27, 2026, I [grouped and renamed the three Jellyfin servers](phase-4-rolling-k3s-updates.md#how-i-match-a-vm-to-an-inventory-entry). I now have six bulk APT targets and eight generic VM or LXC reboot targets. All fourteen Linux targets still receive health checks and configuration backups.
+
+- [How I built the rolling workflow and tested its stop conditions](phase-4-rolling-k3s-updates.md)
+- [How I review packages and approve one VM at a time](jellyfin-k3s-maintenance.md)
+- [The eleven Python files I kept for Phase 4](scripts/README.md#phase-4)
+
+I keep the September inventory below as a historical reference. I use the Phase 4 names and exclusions for current maintenance.
+
 ## Control and Access Model
 
 - **Control node:** AlmaLinux 10 Management VM

@@ -135,7 +135,7 @@ See [automation/ansible](automation/ansible/) for the current inventory groups, 
 
 ## Ansible Configuration Revamp
 
-I archived the [13 Python scripts I used in Phases 1 through 3](automation/ansible/scripts/README.md) with notes on what each one changed or checked.
+I archived the [24 Python scripts I used in Phases 1 through 4](automation/ansible/scripts/README.md) with notes on what each one changed or checked.
 
 ### Phase 1 of 8 | Backup Remediation and Encryption
 
@@ -155,7 +155,15 @@ I documented [how I audited credentials and protected task output](automation/an
 
 On **December 27, 2026**, I kept Harry’s Sunday maintenance unattended and added checks that stop updates if I can’t verify host health or restore the current backup. I still approve individual reboots separately. TrueNAS can reboot automatically after an update.
 
-I documented [how I deployed and verified the safeguards](automation/ansible/phase-3-maintenance.md) and [how I read Harry’s weekly report](ai/hogwarts/weekly-maintenance.md). I’ve completed **3 of 8 phases**. Next I’ll work on rolling updates for my three Jellyfin K3s nodes.
+I documented [how I deployed and verified the safeguards](automation/ansible/phase-3-maintenance.md) and [how I read Harry’s weekly report](ai/hogwarts/weekly-maintenance.md). That brought me to **3 of 8 phases**.
+
+### Phase 4 of 8 | Rolling K3s Updates
+
+On **December 27, 2026**, I [separated my three Jellyfin K3s servers from bulk APT updates and generic reboots](automation/ansible/phase-4-rolling-k3s-updates.md). Harry still checks them, backs up their configurations and reports pending reboots. I now [review packages one VM at a time](automation/ansible/jellyfin-k3s-maintenance.md), leaving whichever VM runs Jellyfin until last.
+
+I refreshed all three VMs and found no pending packages. All four live health checks passed. I also tested 150 failures offline and confirmed that each stopped the next package step. I still need to verify recovery after a real patch and a separately approved reboot.
+
+I’ve completed **4 of 8 phases**. In Phase 5 I’ll work on health checks and failure reporting.
 
 ## Documentation Rules
 

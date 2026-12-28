@@ -16,6 +16,10 @@ ssh -n -o BatchMode=yes alma-mgmt /usr/bin/maintenance
 
 I don’t use sudo for that SSH command. Individual Ansible tasks can still elevate privileges. Harry keeps the full log private and sends filtered findings to the reporting agent for my Discord report.
 
+### What I changed for Jellyfin in Phase 4
+
+I kept all three K3s servers in Harry’s health checks, configuration backups and reboot report. I excluded them from bulk APT and generic reboots. A successful weekly report therefore tells me nothing about pending APT packages on those three VMs. I use [my separate K3s procedure](../../automation/ansible/jellyfin-k3s-maintenance.md) to review them. I left the schedule, launcher pins, parser and automatic TrueNAS behavior unchanged.
+
 ## How I prevent duplicate runs
 
 | Where I check | What it covers |

@@ -1,6 +1,6 @@
 # Ansible Configuration Revamp | Python scripts
 
-I saved the 13 Python files I used on Alma-MGMT during the first three phases. The walkthroughs show where I ran each command, what I saw and why I made the next change.
+I saved the 24 Python files I used on Alma-MGMT during the first four phases. The walkthroughs show where I ran each command, what I saw and why I made the next change.
 
 **I don’t run these scripts in sequence.** Several expect a specific earlier version of a file. For example, my Phase 3.5 helper expects the 1,168-byte launcher I replaced in Phase 3.6. If a check stops on a mismatch, I compare the versions before doing anything else.
 
@@ -41,3 +41,23 @@ I used [finish-phase1.py](phase-1/finish-phase1.py) once to promote v5 to `backu
 | 3.7 | [phase3-final.py](phase-3/phase3-final.py) | I verified the installed launcher, 26 project files, controller identity, 11 private originals and inventory targets for 34 plays. This local check ran no maintenance tasks. |
 
 I keep Harry’s weekly collector on Hermes. I documented its schedule, integrity checks, reporting tests and rollback procedure in the [weekly maintenance notes](../../../ai/hogwarts/weekly-maintenance.md). I still need a live weekly report to verify the whole run.
+
+## Phase 4
+
+I documented [how I built and tested the workflow](../phase-4-rolling-k3s-updates.md) separately from [how I run it now](../jellyfin-k3s-maintenance.md). I keep the original names in the early scripts so I can trace exactly when the inventory changed.
+
+| Step | Script | What I used it for |
+|---|---|---|
+| 4.1 | [phase4-inventory.py](phase-4/phase4-inventory.py) | I added the three-node group and checked that existing plays kept their target lists. |
+| 4.2 | [phase4-exclusions.py](phase-4/phase4-exclusions.py) | I excluded the cluster from the two generic plays and compared the targets across 34 plays. |
+| 4.3 | [phase4-health.py](phase-4/phase4-health.py) | I checked the servers, scheduling, mounts, Jellyfin, Longhorn and public endpoint. |
+| 4.4.1 | [phase4-rolling.py](phase-4/superseded/phase4-rolling.py) | **Superseded.** My first rehearsal stopped at the etcd health check on all three VMs. |
+| 4.4.1 | [phase4-rolling-fix.py](phase-4/phase4-rolling-fix.py) | I verified the loopback HTTPS endpoint on port 2382 and repeated the simulation using the original aliases. |
+| 4.4.2 | [phase4-names.py](phase-4/phase4-names.py) | I coordinated the inventory and seven playbook edits and generated a rehearsal using the new names. |
+| 4.4.2 | [phase4-rolling-named.py](phase-4/phase4-rolling-named.py) | I regenerated this copy from the corrected rehearsal and verified its digest against the one recorded in my rename helper. |
+| 4.4.3 | [phase4-guarded.py](phase-4/phase4-guarded.py) | I checked the cluster after each simulated step and proved that an injected mismatch prevented the next step. |
+| 4.4.4 | [phase4-maintenance.py](phase-4/phase4-maintenance.py) | I kept the corrected version with the missing import restored. I used it to refresh the indexes on all three VMs. |
+| 4.4.4 | [phase4-install.py](phase-4/phase4-install.py) | I installed the controller as `~/homelab/ansible/scripts/maintenance-k3s.py` at mode `0700` and verified both weekly launchers stayed unchanged. |
+| 4.5 and 4.6 | [phase4-recovery-tests.py](phase-4/phase4-recovery-tests.py) | I checked both placements, both no-work paths and 150 injected failures offline. |
+
+I keep one copy of the controller here. The bytes in `phase4-maintenance.py` match the SHA-256 required for `maintenance-k3s.py` by the installer and test suite. I can [repeat the offline tests](../jellyfin-k3s-maintenance.md#how-i-repeat-the-offline-tests) against that copy.

@@ -62,6 +62,10 @@ I expect the first v5 ID to start with `5d20beaa`. I check that the snapshot pat
 
 If I lose a receipt, I can still list the tagged snapshots and inspect the path and `HOSTS` for the one I need. I use `snapshots --json` with the same filters to get the full ID. Older v3 snapshots used `COMPLETE` for the host list.
 
+### How I locate a Jellyfin backup after the rename
+
+I use the alias in the selected snapshot’s `HOSTS` file and matching receipt to find the source directory. For example, the old `jellyfin-k3s` directory belongs to **VM 243**, now `jellyfin-k3s-failover`. I confirm VMID 243 and `192.168.1.243` against [my alias table](phase-4-rolling-k3s-updates.md#how-i-match-a-vm-to-an-inventory-entry) and current inventory before I choose a destination. I leave historical snapshots and receipts unchanged.
+
 ## 4. I restore outside the live project
 
 For a v5 receipt I use this check to extract the full ID. I handle both line breaks and literal `\n` separators in the host list. I stop if the receipt is incomplete.
