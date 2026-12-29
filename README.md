@@ -135,7 +135,7 @@ See [automation/ansible](automation/ansible/) for the current inventory groups, 
 
 ## Ansible Configuration Revamp
 
-I archived the [24 Python scripts I used in Phases 1 through 4](automation/ansible/scripts/README.md) with notes on what each one changed or checked.
+I archived the [43 Python files from Phases 1 through 5](automation/ansible/scripts/README.md) with notes on what each one changed or checked.
 
 ### Phase 1 of 8 | Backup Remediation and Encryption
 
@@ -163,7 +163,13 @@ On **December 27, 2026**, I [separated my three Jellyfin K3s servers from bulk A
 
 I refreshed all three VMs and found no pending packages. All four live health checks passed. I also tested 150 failures offline and confirmed that each stopped the next package step. I still need to verify recovery after a real patch and a separately approved reboot.
 
-I’ve completed **4 of 8 phases**. In Phase 5 I’ll work on health checks and failure reporting.
+### Phase 5 of 8 | Health Checks and Failure Reporting
+
+On **December 29, 2026**, I finished [the health checks and reporting changes](automation/ansible/phase-5-health-checks-and-failure-reporting.md). I set [15 required and 17 advisory checks across 15 hosts](automation/ansible/maintenance-health.md#my-service-policy). If DNS is down, I stop before updating any hosts. If Minecraft is stopped, Harry warns me and continues.
+
+I added weekly checks for Docker, Jellyfin and TrueNAS before and after updates. I tested DNS and application endpoints from Alma-MGMT separately. [Harry’s collector](ai/hogwarts/weekly-maintenance.md#how-i-read-the-phase-5-report) passed 867 offline checks before and after installation. I still need to confirm recovery and report delivery during a real maintenance run.
+
+I’ve completed **5 of 8 phases**. Next I’ll review which tasks need elevated privileges in Phase 6, Least Privilege.
 
 ## Documentation Rules
 

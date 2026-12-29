@@ -12,9 +12,9 @@ I linked each step to the [Python helpers I used](scripts/README.md). I keep the
 
 ### Phase 1 of 8 | Backup Remediation and Encryption
 
-On December 24, 2026, I finished testing encrypted backups and restores across all 14 targets. Next I’ll work on how I store credentials and control which jobs can use them.
+On December 24, 2026, I finished testing encrypted backups and restores across all 14 targets.
 
-I kept the September inventory and playbook notes below. I now stage backups outside my Ansible project and verify each encrypted snapshot by restoring it on Alma-MGMT.
+I kept my original inventory and playbook notes below. I now stage backups outside my Ansible project and verify each encrypted snapshot by restoring it on Alma-MGMT.
 
 - [How I fixed the collection and promoted v5](phase-1-configuration-backups.md)
 - [How I configured Restic and systemd credentials](../../management/restic-on-alma-mgmt.md)
@@ -40,7 +40,20 @@ On December 27, 2026, I [grouped and renamed the three Jellyfin servers](phase-4
 
 I keep the September inventory below as a historical reference. I use the Phase 4 names and exclusions for current maintenance.
 
-## Control and Access Model
+### Phase 5 of 8 | Health Checks and Failure Reporting
+
+On December 29, 2026, I finished [the service policy and weekly health checks](phase-5-health-checks-and-failure-reporting.md). I now compare Docker, K3s and TrueNAS before and after updates. I test DNS and HTTP routes from Alma-MGMT separately.
+
+- [How I run the installed checks and interpret each result](maintenance-health.md)
+- [How the weekly launcher handles a failed update](scripts.md#weekly-maintenance)
+- [How Harry reports failures and incomplete reboot evidence](../../ai/hogwarts/weekly-maintenance.md#how-i-read-the-phase-5-report)
+- [Phase 5 helpers and final controller copies](scripts/README.md#phase-5)
+
+## September 2026 reference
+
+I retained the following snapshot for comparison. I use the linked December procedures above for maintenance, reboot approval and recovery.
+
+### Control and Access Model
 
 - **Control node:** AlmaLinux 10 Management VM
 - **Transport:** SSH
@@ -49,7 +62,7 @@ I keep the September inventory below as a historical reference. I use the Phase 
 - **Host verification:** Strict host-key checking with a dedicated Ansible `known_hosts` file
 - **Privilege escalation:** `sudo`, enabled globally without prompting
 
-## Managed Inventory
+### Managed Inventory
 
 | Group | Systems |
 |---|---|
@@ -68,7 +81,7 @@ I keep the September inventory below as a historical reference. I use the Phase 
 
 The exact public inventory template is preserved as [`inventory.example.ini`](inventory.example.ini).
 
-## Current Playbooks
+### Playbooks
 
 | Playbook | Current responsibility |
 |---|---|
@@ -93,7 +106,7 @@ The exact public inventory template is preserved as [`inventory.example.ini`](in
 | `update-proxmox.yml` | Verifies Proxmox and updates host packages |
 | `update-truenas.yml` | Checks TrueNAS updates and optionally installs them and reboots |
 
-## Current Helper Scripts
+### Helper Scripts
 
 | Script | Behavior |
 |---|---|
@@ -105,7 +118,7 @@ The exact public inventory template is preserved as [`inventory.example.ini`](in
 
 There is currently a `reboot-hermes.yml` playbook, but no separate `reboot-hermes.sh` helper script in the live repository.
 
-## Important Current Maintenance Behavior
+### Maintenance Behavior
 
 The live `maintenance.sh` does more than report available updates. It currently calls `update-truenas.yml` with:
 
@@ -116,7 +129,7 @@ The live `maintenance.sh` does more than report available updates. It currently 
 
 That means the combined maintenance script is authorized to install an available TrueNAS update and request a reboot. Review that behavior before running the script during a normal maintenance window.
 
-## Safety Controls
+### Safety Controls
 
 The current reboot playbooks use explicit Boolean confirmation variables and `serial: 1` where appropriate. Example:
 
@@ -127,7 +140,7 @@ ansible-playbook playbooks/reboot-proxmox.yml \
 
 The TrueNAS update playbook defaults to `truenas_apply_updates: false`, but the current maintenance script overrides it to `true`.
 
-## Running the Project
+### Running the Project
 
 ```bash
 cd ~/homelab/ansible

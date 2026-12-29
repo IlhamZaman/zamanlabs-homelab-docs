@@ -72,4 +72,6 @@ cd automation/ansible/scripts/phase-4
 python3 -I -B phase4-recovery-tests.py phase4-maintenance.py
 ```
 
+In Phase 5 I changed the checksums that the installed controller expects after updating `check-services.yml`. I keep the [Phase 5 copy](scripts/phase-5/installed/maintenance-k3s.py) separately. I use the original Phase 4 copy for this test because the test checks its exact bytes.
+
 I expect an exact digest match, both placements, both no-work paths and 150 injected stops. I keep this result separate from my live maintenance record. For my first real patch I’ll record the health checks before and after the change, any reboot requirement and whether Jellyfin playback recovered.

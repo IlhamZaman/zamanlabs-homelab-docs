@@ -1,6 +1,6 @@
 # Ansible Configuration Revamp | Python scripts
 
-I saved the 24 Python files I used on Alma-MGMT during the first four phases. The walkthroughs show where I ran each command, what I saw and why I made the next change.
+I saved 43 Python files across five phases. I kept the deployment helpers, the earlier attempts that explain what changed and four copies of the final Phase 5 controller scripts. The walkthroughs show where I ran each command, what I saw and why I made the next change.
 
 **I don’t run these scripts in sequence.** Several expect a specific earlier version of a file. For example, my Phase 3.5 helper expects the 1,168-byte launcher I replaced in Phase 3.6. If a check stops on a mismatch, I compare the versions before doing anything else.
 
@@ -60,4 +60,39 @@ I documented [how I built and tested the workflow](../phase-4-rolling-k3s-update
 | 4.4.4 | [phase4-install.py](phase-4/phase4-install.py) | I installed the controller as `~/homelab/ansible/scripts/maintenance-k3s.py` at mode `0700` and verified both weekly launchers stayed unchanged. |
 | 4.5 and 4.6 | [phase4-recovery-tests.py](phase-4/phase4-recovery-tests.py) | I checked both placements, both no-work paths and 150 injected failures offline. |
 
-I keep one copy of the controller here. The bytes in `phase4-maintenance.py` match the SHA-256 required for `maintenance-k3s.py` by the installer and test suite. I can [repeat the offline tests](../jellyfin-k3s-maintenance.md#how-i-repeat-the-offline-tests) against that copy.
+I keep one Phase 4 copy of the controller here. The bytes in `phase4-maintenance.py` match the SHA-256 required for `maintenance-k3s.py` by the installer and test suite. I can [repeat the offline tests](../jellyfin-k3s-maintenance.md#how-i-repeat-the-offline-tests) against that copy.
+
+## Phase 5
+
+[How I implemented the checks](../phase-5-health-checks-and-failure-reporting.md) · [How I use the installed versions](../maintenance-health.md) · [How Harry reports results](../../../ai/hogwarts/weekly-maintenance.md#how-i-read-the-phase-5-report)
+
+I kept 15 development and deployment files. I separated four earlier versions under `superseded/`. The installers check the files present at the time of each change. I don’t replay the installation sequence against the finished project.
+
+| Step | File | Why I kept it |
+|---|---|---|
+| 5.1 | [phase5-services.py](phase-5/superseded/phase5-services.py) | My initial audit stopped on unknown middleware readiness. |
+| 5.1 | [phase5-services-fix.py](phase-5/phase5-services-fix.py) | I rechecked TrueNAS alone before deciding which services could block updates. |
+| 5.2 | [phase5-assertions.py](phase-5/superseded/phase5-assertions.py) | Earlier draft of the service checks. I selected v2 for installation. |
+| 5.2 | [phase5-assertions-v2.py](phase-5/phase5-assertions-v2.py) | I tested 15 required and 17 advisory checks across 15 hosts. |
+| 5.2 | [phase5-install.py](phase-5/phase5-install.py) | I installed the standalone service checker. |
+| 5.3 | [phase5-alerts.py](phase-5/phase5-alerts.py) | I changed the alert query, validation and matching checksum. |
+| 5.4 | [phase5-client.py](phase-5/superseded/phase5-client.py) | My first client probe flagged the Kuma redirect for review. |
+| 5.4 | [phase5-client-v2.py](phase-5/phase5-client-v2.py) | I allowed the expected dashboard hop and kept route and login results separate from application health. |
+| 5.4 | [phase5-client-install.py](phase-5/phase5-client-install.py) | I installed the standalone client checker. |
+| 5.5 | [phase5-reuse.py](phase-5/superseded/phase5-reuse.py) | My first combined sample stopped at storage. |
+| 5.5 | [phase5-reuse-v2.py](phase-5/phase5-reuse-v2.py) | I checked TrueNAS separately and compared two complete samples. |
+| 5.5 | [phase5-reuse-install.py](phase-5/phase5-reuse-install.py) | I installed the combined checker before changing the launchers. |
+| 5.5 | [phase5-integration.py](phase-5/phase5-integration.py) | I rehearsed the shared lock, private baseline and launcher failure paths. |
+| 5.5 | [phase5-deploy.py](phase-5/phase5-deploy.py) | I replaced both launchers and three helpers and verified the private originals. |
+| 5.2 follow-up | [phase5-policy-fix.py](phase-5/phase5-policy-fix.py) | I added the policy to both weekly health samples, updated the service playbook and refreshed the dependent checksums. |
+
+### Installed revisions
+
+I saved these four source copies for comparison. Each matches its entry in `NEW` in `phase5-policy-fix.py`. The installed files live in `~/homelab/ansible/scripts/` on Alma-MGMT. I leave the copies in this documentation repository alone.
+
+- [check-service-policy.py](phase-5/installed/check-service-policy.py) defines required services, advisory services and accepted evidence.
+- [check-client-endpoints.py](phase-5/installed/check-client-endpoints.py) tests DNS and HTTP from Alma-MGMT on demand.
+- [check-maintenance-health.py](phase-5/installed/check-maintenance-health.py) coordinates the service, Docker, K3s and NAS samples.
+- [maintenance-k3s.py](phase-5/installed/maintenance-k3s.py) keeps the separate Phase 4 package workflow with updated file checksums.
+
+I documented Phase 5.6 on the [Hermes side](../../../ai/hogwarts/weekly-maintenance.md). I kept Harry’s collector, rollback copies and private test harness on Hermes.

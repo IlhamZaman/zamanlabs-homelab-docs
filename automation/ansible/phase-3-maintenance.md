@@ -160,6 +160,8 @@ I didn’t run a full maintenance cycle for this verification. On January 3, 202
 
 ## How I would recover
 
+> I use these instructions for the Phase 3 versions only. I now check the [Phase 5 rollback order](maintenance-health.md#how-i-would-roll-back) before restoring any launcher or helper.
+
 I keep my Ansible originals under `~/homelab/ansible-originals/`. Before changing anything, I check that the scheduler and any manual run are idle. If I find a backup lock, I inspect the job and any retained staging before deciding how to recover it.
 
 | Directory | What I saved |

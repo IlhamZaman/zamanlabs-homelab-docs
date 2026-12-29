@@ -59,3 +59,9 @@ I archived [the 13 Python helpers I used for Phases 1 through 3](../automation/a
 I used my before-and-after inventory checks, etcd diagnosis, live rehearsals, package index refresh and installation results to document [Phase 4](../automation/ansible/phase-4-rolling-k3s-updates.md). I cross-checked the VM identities with Proxmox and Harry’s inventory review. I based [my maintenance procedure](../automation/ansible/jellyfin-k3s-maintenance.md) on the controller I installed on Alma-MGMT. I recorded the 150 offline tests separately from live recovery.
 
 I kept [eleven Phase 4 Python files](../automation/ansible/scripts/README.md#phase-4). I reproduced the renamed rehearsal with the transformation in `phase4-names.py` and checked the result against its expected SHA-256. I verified the corrected maintenance source against the digest in both the installer and the recovery tests.
+
+## December 2026 health checks and reporting
+
+I based [Phase 5](../automation/ansible/phase-5-health-checks-and-failure-reporting.md) on the 15-host audit, the TrueNAS recheck, the installed alert playbook recap, my client preview and two consecutive application and storage samples. I checked the [service table and diagnostic commands](../automation/ansible/maintenance-health.md) against the final Alma-MGMT helpers.
+
+I kept the [15 Phase 5 Python helpers and four final controller copies](../automation/ansible/scripts/README.md#phase-5). I checked all four copies against the expected digests in `phase5-policy-fix.py`. I used Harry’s installation results for [the collector and its 867 offline tests](../ai/hogwarts/weekly-maintenance.md#how-i-read-the-phase-5-report). I keep private rollback files, collector source and operational logs outside this repository. I still need a live report to confirm delivery and recovery after updates.

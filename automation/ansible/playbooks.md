@@ -6,6 +6,14 @@ This list reflects the live repository reviewed on September 29, 2026.
 
 > **Jellyfin K3s** · I excluded all three servers from `update-apt.yml` and `reboot-vms.yml` in [Phase 4](phase-4-rolling-k3s-updates.md#42-how-i-removed-the-two-generic-paths). I still include them in health checks, backups and reboot reporting.
 
+## December 29, 2026 update
+
+I use [the weekly launcher](scripts.md#weekly-maintenance) to run the Linux, NAS and backup checks before the [Phase 5 service and application checks](phase-5-health-checks-and-failure-reporting.md). The launcher runs the platform updates in order and attempts another health sample even if an updater fails.
+
+- `truenas-health-check.yml` rejects failed queries, malformed evidence and blocking alerts. I count zero alerts only after validating the response.
+- `check-services.yml` enforces six additional service assertions across Proxmox, Technitium and management. I treat File Browser app state and its gateway listener as separate advisories.
+- `reboot-report.yml` reports reboot needs. I check [Harry’s per-host evidence](../../ai/hogwarts/weekly-maintenance.md#how-i-read-the-phase-5-report) before authorizing any manual reboot.
+
 ## Health and Baseline
 
 - `baseline-packages.yml`
@@ -29,7 +37,7 @@ The backup playbook collects selected configuration files into a local `backups/
 
 - `update-all.yml`
 - `update-apt.yml`
-- `update-fedora.yml`
+- `update-redhat.yml` (replaced `update-fedora.yml` in my weekly sequence)
 - `update-opensuse.yml`
 - `update-management.yml`
 - `update-proxmox.yml`

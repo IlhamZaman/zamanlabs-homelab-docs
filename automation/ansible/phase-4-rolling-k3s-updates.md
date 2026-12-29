@@ -187,4 +187,4 @@ For a partial rename I keep maintenance paused and review `python3 -I ~/phase4-n
 
 If I only need to retire the standalone helper, I can set it aside after checking that it’s idle. The weekly launcher never invokes it. Restoring a script won’t undo an OS upgrade. For interrupted maintenance I follow [my stop and recovery procedure](jellyfin-k3s-maintenance.md#what-i-do-if-a-run-stops).
 
-I’ve completed **4 of 8 phases**. Next I’ll work on health checks and failure reporting across the rest of the lab.
+That brought me to **4 of 8 phases**. I reused these health checks across the lab in [Phase 5](phase-5-health-checks-and-failure-reporting.md).
